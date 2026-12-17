@@ -21,7 +21,7 @@ gru/                 GRU CE / Ranking, ECEC
 analysis/analyze.py  저장된 출력으로 논문 5~6절 수치 계산 (Table 3, 4, 5a)
 configs/             Mamba 학습 설정, 정지 점수 실험 설정 (7개 모델)
 data_splits/         valid 50,000개의 내부 분할 (head 선택 10k / screening 20k / calibration 20k)
-scripts/             환경 설치, 학습·평가 실행 스크립트 (Mamba)
+scripts/             환경 설치, 학습·평가 실행 스크립트 (Mamba), demo.sh (빠른 실행 확인)
 tests/               미래 정보 미사용 검사
 results/             논문에 쓴 결과 원본 (작은 파일만)
 ```
@@ -63,6 +63,21 @@ pip install -r requirements.txt
 ```bash
 python -m qd.data --config configs/mamba_20cls.yaml
 ```
+
+## 빠른 실행 확인 (GPU 불필요, 약 1분)
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt pytest
+bash scripts/demo.sh gru_calibration_raw.tar.gz
+```
+
+학습 없이 저장된 가중치와 출력만으로 다음을 실행한다.
+
+1. 정지 점수 입력 특징이 미래 시점을 쓰지 않는지 검사
+2. Transformer 단위 테스트 42개
+3. 실제 test 스케치(자전거, 우산)를 10개 관찰 시점에서 분류하고 Fixed 0.9와 AGC가 멈추는 시점 표시. 자전거는 바퀴 하나만 보이는 10~20%에서 `clock`으로 예측되다 30%에서 `bicycle`로 바뀐다. KD 모델은 30%에서 0.99로 확신해 Fixed 0.9는 바로 멈추지만 AGC는 30%를 허용하지 않는다 (3.2절).
+4. 논문 Table 3, 4, 5(a) 계산
 
 ## 실행 순서
 

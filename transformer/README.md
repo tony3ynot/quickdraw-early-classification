@@ -14,6 +14,7 @@
 | `configs/agc_kd_20cls.yaml` | 실험 설정 |
 | `models/baseline_best.pt`, `models/kd_best.pt` | 학습된 가중치 (CE epoch 30, KD epoch 27). GitHub에는 없고 제출 zip에만 있다 |
 | `load_transformer.py` | 가중치를 불러와 스케치 하나를 10개 관찰 시점에서 분류 |
+| `demo_stop.py`, `samples/` | 실제 test 스케치 2개로 시점별 예측과 Fixed 0.9 / AGC 정지 시점 보기 |
 | `export_train_logits.py` | 정지 점수 head 학습용 train 1,400,000개의 시점별 logits 저장 |
 | `scripts/verify_agc_reference.py` | 우리 AGC 구현을 원 논문 공개 구현과 대조 |
 | `tests/` | causal 여부, KV cache 일치, KD loss, AGC 단위 테스트 |
@@ -42,6 +43,8 @@ python scripts/study_status.py                     # 진행 상황
 python load_transformer.py --smoke-test
 python load_transformer.py --checkpoint models/kd_best.pt --smoke-test
 python load_transformer.py --input sketch.npy      # stroke-3 [N,3] 스케치 하나의 시점별 예측
+python demo_stop.py samples/bicycle.npy samples/umbrella.npy   # 시점별 예측 + Fixed 0.9 / AGC 정지 시점
+python demo_stop.py samples/bicycle.npy --checkpoint models/kd_best.pt
 ```
 
 ## 전처리 (레포 전체 공통)
