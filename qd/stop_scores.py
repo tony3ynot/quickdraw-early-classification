@@ -24,6 +24,8 @@
 실행 (VM의 레포 루트에서):
   python -m qd.stop_scores --config configs/stop_score_study_transformer.yaml
 출력: <out_dir>/<name>/results.json, summary.md
+  --save-raw 를 붙이면 <out_dir>/<name>/raw/ 에 원본 출력도 저장한다 (head 출력, 분류 모델 출력,
+  calibration 기록, AGC 검정 기록, head 가중치). 파일 구성은 raw/README.txt 에 적힌다.
 """
 from __future__ import annotations
 
@@ -171,6 +173,75 @@ def train_head(x_train, z_train, x_select, z_select, hp: dict, seed: int):
 # --------------------------------------------------------------------------- #
 # 4. 평가 도구
 # --------------------------------------------------------------------------- #
+def reliability(prob: np.ndarray, outcome: np.ndarray, n_bins: int = 15) -> dict:
+    """확률 예측의 calibration 기록: 구간별 (개수, 평균 예측 확률, 실제 비율)과 ECE."""
+    prob, outcome = np.asarray(prob, dtype=np.float64).ravel(), np.asarray(outcome, dtype=np.float64).ravel()
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    which = np.clip(np.digitize(prob, edges[1:-1]), 0, n_bins - 1)
+    bins, ece = [], 0.0
+    for b in range(n_bins):
+        here = which == b
+        count = int(here.sum())
+        mean_prob = float(prob[here].mean()) if count else None
+        rate = float(outcome[here].mean()) if count else None
+        if count:
+            ece += count / len(prob) * abs(mean_prob - rate)
+        bins.append({"low": float(edges[b]), "high": float(edges[b + 1]), "count": count,
+                     "mean_predicted": mean_prob, "observed_rate": rate})
+    return {"n": int(len(prob)), "mean_predicted": float(prob.mean()), "observed_rate": float(outcome.mean()),
+            "ece": float(ece), "bins": bins}
+
+
+def reliability_by_time(prob: np.ndarray, outcome: np.ndarray, fractions) -> list[dict]:
+    """[N, K] 확률과 [N, K] 결과 → 관찰 시점별 calibration 기록."""
+    return [{"fraction": float(f), **reliability(prob[:, k], outcome[:, k])} for k, f in enumerate(fractions)]
+
+
+RAW_README = """정지 점수 실험(B0~B4)의 원본 출력. 모델 하나당 이 폴더 하나.
+행 순서: valid 계열(select/screen/calib)은 splits.npz 의 <split>_rows 가 가리키는 valid 캐시 행,
+test 는 test 캐시 행 0..49999 순서. K = 10개 관찰 시점(10%~100%), C = 20개 클래스.
+
+splits.npz
+  <split>_rows [N]            원본 valid/test 예측 파일에서의 행 번호
+  <split>_labels [N]          정답 클래스
+  <split>_predictions [N,K]   분류 모델의 시점별 예측 클래스
+  <split>_confidence [N,K]    분류 모델의 Max Softmax (= B0의 정지 점수)
+  <split>_correct [N,K]       Correctness 목표 z_C = (시점 예측 == 정답)
+  <split>_harmful [N,K]       Harmful Risk 목표 z_H = (완성 예측 == 정답 and 시점 예측 != 정답)
+  fractions [K]
+  split 이름: select(head 선택 10,000) / screen(AGC screening 20,000) / calib(AGC calibration 20,000) / test(50,000)
+
+classifier_outputs.npz
+  <split>_logits [N,K,C] float32   분류 모델의 softmax 이전 출력 (가중치 고정, 재학습 없음)
+
+scores/<조건>_seed<k>.npz        조건 B1~B4, seed별 정지 점수 head의 출력
+  <split>_head_prob [N,K] float32  head의 sigmoid 출력. B1/B2는 q_C = P(시점 예측이 정답),
+                                   B3/B4는 q_H = P(지금 멈추면 완성 시 맞힐 답을 잃음)
+  test_stop_index [N]              AGC threshold 적용 시 test에서 멈춘 시점 index (0=10% ... 9=100%)
+  AGC에 넣은 정지 점수는 B1/B2 = head_prob, B3/B4 = 1 - head_prob (클수록 멈춰도 안전)
+
+agc/<조건>[_seed<k>].json        qd.agc.calibrate 의 전체 출력과 test 결과
+  candidate_thresholds  screening에서 고른 시점별 후보 (null = 정지 금지)
+  thresholds            calibration 검정을 통과한 최종 threshold
+  testing_audit         뒤 시점부터의 검정 기록 (시점별 n, failures, p_value, 통과 여부)
+  calibration_accumulated_gap / test_accumulated_gap   누적 정지 집단의 Harmful Gap
+  test                  Stopping Accuracy, Mean Earliness, Harmful Gap 등
+  B0.json 은 Max Softmax, B0_reference.json 은 기존 설정(delta 0.025)으로 보정한 것 (있는 경우)
+
+classifier_calibration.json      분류 모델 출력의 calibration 기록
+  split(train/select/screen/calib/test) × 관찰 시점별: n, 정확도(observed_rate), 평균 confidence(mean_predicted),
+  ECE(15구간), 구간별 개수·평균 confidence·정확도
+
+head_calibration.json            정지 점수 head 출력의 calibration 기록
+  조건 × seed × split(select/screen/calib/test) × 관찰 시점별: head_prob 와 그 학습 목표(z_C 또는 z_H) 사이의
+  ECE(15구간)와 구간별 값, BCE
+
+head_training.json               head 학습 기록: step별 선택용 데이터 BCE, 선택된 최저값, 전체 step 수
+heads/<조건>_seed<k>.pt          head 가중치 (torch state_dict). 구조는 qd/stop_scores.py 의 ScoreHead,
+                                 입력은 build_features (B1/B3 52차원, B2/B4 63차원)
+"""
+
+
 def auroc(score: np.ndarray, positive: np.ndarray) -> float | None:
     """점수가 높을수록 positive인지의 AUROC (순위 기반)."""
     positive = positive.astype(bool).ravel()
@@ -205,7 +276,8 @@ def paired_bootstrap(stops_a, stops_b, data: dict, repeats: int, seed: int) -> d
 # --------------------------------------------------------------------------- #
 # 5. 실험 실행
 # --------------------------------------------------------------------------- #
-def run(cfg: dict) -> dict:
+def run(cfg: dict, raw: Path | None = None) -> dict:
+    """raw 폴더를 주면 원본 출력(head 출력, 분류 모델 출력, calibration·AGC 기록)도 저장한다."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     fractions = np.asarray(cfg["fractions"], dtype=np.float64)
     hp, ac = cfg["heads"], cfg["agc"]
@@ -238,6 +310,17 @@ def run(cfg: dict) -> dict:
 
     result = {"name": cfg["name"], "config": cfg, "n": {k: int(len(v["labels"])) for k, v in splits.items()},
               "n_train": int(len(train["labels"])), "conditions": {}, "labels": LABELS}
+    split_rows = {"select": parts["model_selection"], "screen": parts["screening"], "calib": parts["calibration"],
+                  "test": np.arange(len(test["labels"]))}
+
+    def save_json(path: Path, value) -> None:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(value, f, indent=1, ensure_ascii=False)
+
+    def agc_record(policy: dict, score_test: np.ndarray, metrics: dict) -> dict:
+        thresholds = agc.deserialize_thresholds(policy["thresholds"])
+        return {**policy, "test": metrics, "test_accumulated_gap": agc.accumulated_diagnostics(
+            score_test, test["logits"].argmax(-1), test["labels"], thresholds)}
 
     # ---- B0: Max Softmax ----
     conf = {name: confidence(data) for name, data in splits.items()}
@@ -252,6 +335,30 @@ def run(cfg: dict) -> dict:
     fixed = np.full(len(fractions), 0.9)  # 팀 공통 baseline 규칙 (참고용)
     result["fixed_0.9"] = stopping_metrics(agc.stop_indices(conf["test"], fixed), test["logits"].argmax(-1),
                                            test["labels"], fractions)
+    eval_targets = {name: targets(data["logits"], data["labels"]) for name, data in splits.items()}
+
+    if raw is not None:
+        for folder in ("scores", "agc", "heads"):
+            (raw / folder).mkdir(parents=True, exist_ok=True)
+        (raw / "README.txt").write_text(RAW_README, encoding="utf-8")
+        arrays = {"fractions": fractions}
+        for name, data in splits.items():
+            arrays.update({f"{name}_rows": split_rows[name], f"{name}_labels": data["labels"],
+                           f"{name}_predictions": data["logits"].argmax(-1), f"{name}_confidence": conf[name],
+                           f"{name}_correct": eval_targets[name][0], f"{name}_harmful": eval_targets[name][1]})
+        np.savez_compressed(raw / "splits.npz", **arrays)
+        np.savez_compressed(raw / "classifier_outputs.npz",
+                            **{f"{name}_logits": data["logits"] for name, data in splits.items()})
+        train_conf = torch.from_numpy(train["logits"]).float().softmax(-1).max(-1).values.numpy()
+        save_json(raw / "classifier_calibration.json", {
+            "train": reliability_by_time(train_conf, targets(train["logits"], train["labels"])[0], fractions),
+            **{name: reliability_by_time(conf[name], eval_targets[name][0], fractions) for name in splits}})
+        del train_conf
+        save_json(raw / "agc" / "B0.json", agc_record(policy, conf["test"], metrics))
+        if ac.get("reference_delta"):
+            save_json(raw / "agc" / "B0_reference.json",
+                      agc_record(ref, conf["test"], result["reference_b0"]["test"]))
+    head_calibration, head_training = {}, {}
 
     # ---- B1~B4: 정지 점수 head ----
     z_correct, z_harmful = targets(train["logits"], train["labels"])
@@ -266,7 +373,6 @@ def run(cfg: dict) -> dict:
                for name, data in splits.items()},
         }
     del train_logits
-    eval_targets = {name: targets(data["logits"], data["labels"]) for name, data in splits.items()}
 
     for cond, (target, use_history) in CONDITIONS.items():
         feats = features[use_history]
@@ -292,9 +398,27 @@ def run(cfg: dict) -> dict:
             })
             print(f"{cond} seed {seed}: acc {metrics['stopping_accuracy']:.4f} earliness {metrics['mean_earliness']:.4f} "
                   f"harmful {metrics['harmful_gap']:.4f} ({runs[-1]['seconds']}s)", flush=True)
+            if raw is not None:
+                tag = f"{cond}_seed{seed}"
+                which = 0 if target == "correctness" else 1  # head가 맞히도록 학습한 목표
+                np.savez_compressed(raw / "scores" / f"{tag}.npz", test_stop_index=stops,
+                                    **{f"{name}_head_prob": prob[name].astype(np.float32) for name in splits})
+                save_json(raw / "agc" / f"{tag}.json", agc_record(policy, score["test"], metrics))
+                torch.save({name: value.cpu() for name, value in head.state_dict().items()},
+                           raw / "heads" / f"{tag}.pt")
+                head_training[tag] = {"target": target, "history_input": use_history, **log}
+                head_calibration[tag] = {"target": target, **{
+                    name: {"bce": float(F.binary_cross_entropy(
+                               torch.from_numpy(prob[name]).double().clamp(1e-7, 1 - 1e-7),
+                               torch.from_numpy(eval_targets[name][which]).double()).item()),
+                           "by_time": reliability_by_time(prob[name], eval_targets[name][which], fractions)}
+                    for name in splits}}
         result["conditions"][cond] = {"target": target, "history": use_history,
                                       "n_features": int(feats["train"].shape[-1]), "runs": runs}
 
+    if raw is not None:
+        save_json(raw / "head_calibration.json", head_calibration)
+        save_json(raw / "head_training.json", head_training)
     correct_test, harmful_test = eval_targets["test"]
     result["conditions"]["B0"]["auroc_correctness"] = auroc(conf["test"][:, :-1], correct_test[:, :-1])
     result["conditions"]["B0"]["auroc_not_harmful"] = auroc(conf["test"][:, :-1], ~harmful_test[:, :-1])
@@ -364,12 +488,14 @@ def to_markdown(r: dict) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="정지 점수 학습 목표 비교 (B0~B4)")
     parser.add_argument("--config", required=True)
+    parser.add_argument("--save-raw", action="store_true",
+                        help="head 출력, 분류 모델 출력, calibration·AGC 기록을 <out>/raw/ 에 저장")
     args = parser.parse_args()
     with open(args.config, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     out = Path(cfg["out_dir"]).expanduser() / cfg["name"]
     out.mkdir(parents=True, exist_ok=True)
-    result = run(cfg)
+    result = run(cfg, raw=out / "raw" if args.save_raw else None)
     with open(out / "results.json", "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False)
     markdown = to_markdown(result)

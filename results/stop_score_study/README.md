@@ -141,3 +141,5 @@ python -m tests.test_stop_features
 ```
 
 모델별 원본 수치는 각 폴더의 `results.json`과 `summary.md`에 있음
+
+스케치별 원본 출력(정지 head 출력, 분류 모델 logits, calibration 기록, AGC 검정 기록, head 가중치)은 크기가 커서 레포에 올리지 않음. 각 실행 명령에 `--save-raw`를 붙이면 `<out_dir>/<name>/raw/`에 저장되고, 파일 구성은 그 안의 `README.txt`에 적혀 있음. 같은 seed로 다시 실행하면 위 수치가 그대로 재현되는 것을 확인함 (60개 head 전부 일치)
