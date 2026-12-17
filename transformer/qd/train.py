@@ -1,19 +1,20 @@
-"""학습 스크립트.
+"""Training script.
 
-실행 (VM의 레포 루트에서, 가상환경 활성화 후):
-  python -m qd.train --config configs/mamba_20cls.yaml            # 처음부터
-  python -m qd.train --config configs/mamba_20cls.yaml --resume   # 중단된 곳부터 이어서
+Run (from the repo root on the VM, with the virtualenv active):
+  python -m qd.train --config configs/mamba_20cls.yaml            # from scratch
+  python -m qd.train --config configs/mamba_20cls.yaml --resume   # continue from where it stopped
 
-학습 방식: 스케치의 모든 시점에 분류 loss를 건다 (dense per-step cross-entropy).
-모델이 causal이므로 위치 t의 loss는 "앞 t+1개 점만 보고 맞히기"를 학습시키는 것과 같다.
-마지막 시점에만 loss를 걸면 그리다 만 스케치에 대한 예측이 거의 학습되지 않는다
-(SketchMamba, arXiv 2607.23580의 ablation 참고).
+Training: a classification loss is applied at every step of the sketch (dense per-step
+cross-entropy). Since the model is causal, the loss at position t trains it to classify
+from only the first t+1 points. With a loss only at the last step, predictions on
+partially drawn sketches are barely learned (see the ablation in SketchMamba,
+arXiv 2607.23580).
 
-출력 (~/runs/<run_name>/):
-  train.log           진행 로그
-  history.json        epoch별 검증 결과와 소요 시간
-  best.pt / last.pt   체크포인트 (best 기준: valid에서 10개 관찰 시점 정확도의 평균)
-  train_summary.json  총 학습 시간, 파라미터 수 등 요약
+Outputs (~/runs/<run_name>/):
+  train.log           progress log
+  history.json        per-epoch validation results and elapsed time
+  best.pt / last.pt   checkpoints (best = highest mean valid accuracy over the 10 observation points)
+  train_summary.json  summary: total training time, parameter count, etc.
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ from qd.model import build_model
 
 def dense_cross_entropy(logits: torch.Tensor, lengths: torch.Tensor, labels: torch.Tensor,
                         reduction: str = "mean") -> torch.Tensor:
-    """패딩이 아닌 모든 시점에 대한 cross-entropy. logits [B, L, C]."""
+    """Cross-entropy over all non-padding steps. logits [B, L, C]."""
     batch, seq_len, _ = logits.shape
     is_real = torch.arange(seq_len, device=logits.device).unsqueeze(0) < lengths.unsqueeze(1)
     targets = labels.unsqueeze(1).expand(batch, seq_len)
@@ -45,7 +46,7 @@ def dense_cross_entropy(logits: torch.Tensor, lengths: torch.Tensor, labels: tor
 
 @torch.no_grad()
 def validate(model, split: SketchSplit, fractions, batch_size: int, amp: bool) -> dict:
-    """검증 loss와, 10%~100% 각 시점에서 예측했을 때의 정확도(정지 정책 없이)."""
+    """Validation loss and accuracy when predicting at each point from 10% to 100% (no stopping policy)."""
     model.eval()
     if batch_size == 1:
         return validate_one_at_a_time(model, split, fractions, amp)
@@ -112,20 +113,20 @@ def main() -> None:
     device = torch.device("cuda")
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "4")))
 
-    # ---- 데이터: 전체를 GPU에 올린다 ----
+    # ---- Data: load everything onto the GPU ----
     cache = build_cache(cfg["data"])
     meta = load_meta(cache)
     train = load_split(cache, "train").to(device)
     valid = load_split(cache, "valid").to(device)
 
-    # ---- 모델, 옵티마이저, 스케줄 ----
+    # ---- Model, optimizer, schedule ----
     model = build_model(cfg["model"], n_classes=len(meta["classes"])).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
     steps_per_epoch = len(train) // tc["batch_size"]
     total_steps = steps_per_epoch * tc["epochs"]
 
     def lr_scale(step: int) -> float:
-        """선형 warmup 후 cosine 감소."""
+        """Linear warmup, then cosine decay."""
         if step < tc["warmup_steps"]:
             return (step + 1) / tc["warmup_steps"]
         progress = (step - tc["warmup_steps"]) / max(1, total_steps - tc["warmup_steps"])
@@ -185,7 +186,7 @@ def main() -> None:
         train_seconds = time.time() - t_epoch
         state["train_seconds"] += train_seconds
 
-        # ---- epoch 끝: 검증 + 체크포인트 ----
+        # ---- End of epoch: validation + checkpoint ----
         t_val = time.time()
         val = validate(model, valid, cfg["eval"]["fractions"], tc["eval_batch_size"],
                        tc.get("val_amp", tc["amp"]))

@@ -1,13 +1,13 @@
-"""한 모델의 정지 정책들을 저장된 관찰 시점별 출력(obs_test.npz)으로 비교한다.
+"""Compare one model's stopping policies using the saved per-observation-point outputs (obs_test.npz).
 
-  - 고정 threshold (0.9가 팀 공통 baseline 규칙)의 정확도-조기성 곡선
-  - 정지 head가 있는 모델(ELECTS)이면 "정지 확률 ≥ 기준"의 곡선
-  - 관찰 비율별 정확도, 평균 확신도, ECE
-  - --reference 를 주면 기준 모델(baseline)의 고정 threshold 곡선과 같은 정확도에서 비교
+  - accuracy-earliness curve for fixed thresholds (0.9 is the team's shared baseline rule)
+  - for a model with a stop head (ELECTS), the curve for "stop probability ≥ cutoff"
+  - accuracy, mean confidence and ECE per observed fraction
+  - with --reference, a comparison against the fixed-threshold curve of the reference model (baseline) at equal accuracy
 
-실행 (VM의 레포 루트에서, qd.dump 뒤):
+Run (from the repo root on the VM, after qd.dump):
   python -m qd.stop_report --config configs/mamba_20cls_elects.yaml --reference mamba2_20cls
-출력: ~/runs/<run_name>/stop_report.json, stop_report.md
+Output: ~/runs/<run_name>/stop_report.json, stop_report.md
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def analyze(obs: Observations) -> dict:
         "fixed_curve": [{"threshold": t, **metrics(fixed_threshold(confidence, t), obs)} for t in THRESHOLDS],
         "stop_head_curve": [],
     }
-    if len(obs.stop_logit):  # 정지 head가 있는 모델
+    if len(obs.stop_logit):  # model with a stop head
         stop_prob = 1.0 / (1.0 + np.exp(-obs.stop_logit))
         result["stop_head_curve"] = [{"stop_prob": p, **metrics(stop_prob >= p, obs)} for p in STOP_PROBS]
         result["stop_prob_by_fraction"] = stop_prob.mean(0).tolist()

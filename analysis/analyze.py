@@ -53,9 +53,9 @@ def inputs(path):
 
 
 def policies(folder, model):
-    """results.json의 정책을 B0, B1~B4 × seed 순서로 한 행씩 돌려준다.
+    """Return the policies in results.json one row each, in the order B0, B1~B4 × seed.
 
-    행에는 처음 정지할 수 있는 시점(onset, %)과 test 지표 SA, MO, HG, Rmax(최대 누적 Harmful Gap)를 % 단위로 넣는다.
+    Each row holds the first step at which stopping is allowed (onset, %) and the test metrics SA, MO, HG, Rmax (maximum accumulated Harmful Gap), in %.
     """
     data = read(folder / "results.json")
     if data["n"]["test"] != 50000:
@@ -84,7 +84,7 @@ def score_groups(scores, harmful):
 
 
 def discrimination(scores, harmful):
-    """100% 시점을 뺀 9개 시점에서 정지 점수가 harmful한 경우를 얼마나 낮게 매기는지: (AUROC, AP), %."""
+    """How low the stop score rates harmful cases at the 9 steps other than 100%: (AUROC, AP), in %."""
     n, h = score_groups(scores[:, :9], harmful[:, :9])
     positives = h.cumsum()
     auc = ((positives - h/2) * (n-h)).sum() / (positives[-1] * (n.sum()-positives[-1]))
@@ -103,12 +103,12 @@ def high_scores(scores, harmful):
 
 
 def compare(a, b, right, harmful):
-    """같은 test 스케치에서 정책 a와 b의 정지 시점을 비교한다 (Table 4).
+    """Compare the stopping points of policies a and b on the same test sketches (Table 4).
 
-    a, b = (점수 [N, K], 정지 시점 [N], 시점별 threshold [K]). d는 스케치마다 a가 b보다 늦게 멈춘 관찰 비율(%p).
-    one_pct / one_pp: 더 이른 정지 시점에 한쪽 정책만 threshold가 있던 스케치의 비율과 그 몫(onset 차이 때문),
-    both_pp: 두 정책 모두 멈출 수 있었던 스케치의 몫, net_pp = one_pp + both_pp,
-    common_start_pp: 두 정책이 모두 멈출 수 있는 첫 시점부터 다시 정지시켰을 때의 차이.
+    a, b = (scores [N, K], stopping index [N], per-step thresholds [K]). d is, per sketch, how much later a stops than b in observed fraction (%p).
+    one_pct / one_pp: fraction of sketches where only one policy had a threshold at the earlier stopping point, and their share (due to the onset difference),
+    both_pp: share from sketches where both policies could stop, net_pp = one_pp + both_pp,
+    common_start_pp: the difference when both are re-stopped from the first step at which both policies can stop.
     """
     sa, ta, ha = a
     sb, tb, hb = b
@@ -132,10 +132,10 @@ def compare(a, b, right, harmful):
 
 
 def analyze_gru(root, model, name, runs, pairs, tails):
-    """GRU 하나의 저장된 test 기록으로 지표를 다시 계산해 저장된 값과 같은지 확인한다.
+    """Recompute the metrics from one GRU's saved test records and check that they match the saved values.
 
-    정책별 AUROC/AP와 FLOPs(분류 모델 + head)를 runs에, B0~B4 쌍 비교를 pairs에,
-    점수 상위 구간의 위험을 tails에 덧붙이고, 모델 자체의 시점별 통계를 돌려준다.
+    Appends per-policy AUROC/AP and FLOPs (classifier + head) to runs, B0~B4 pairwise comparisons to pairs,
+    and the risk in the top score ranges to tails, and returns the model's own per-step statistics.
     """
     folder = root / f"gru_{name}"
     pred = root / "predictions" / name / "test"
@@ -207,9 +207,9 @@ def calibration(root):
 
 
 def main(args):
-    """모든 모델의 결과를 모아 --out 폴더에 CSV로 쓰고 요약을 출력한다.
+    """Collect the results of all models, write them as CSV files to the --out folder, and print a summary.
 
-    summary.csv = Table 3 (seed 평균 ± 표준편차), paired_means.csv = Table 4.
+    summary.csv = Table 3 (seed mean ± std), paired_means.csv = Table 4.
     """
     runs, pairs, tails, full = [], [], [], {}
     if args.results:

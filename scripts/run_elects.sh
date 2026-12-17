@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ELECTS 학습: baseline과 같은 조건(30 epoch, 처음부터)에 ELECTS loss만 추가 (a = 0.5).
-# 끝나면 관찰 시점별 출력(obs_*.npz)을 저장해 정지 정책을 재학습 없이 분석할 수 있게 한다.
-# 중간에 끊겨도 같은 명령으로 이어서 진행된다.
+# ELECTS training: same setup as the baseline (30 epochs from scratch) plus the ELECTS loss (a = 0.5).
+# Afterwards it saves per-checkpoint outputs (obs_*.npz) so stopping policies can be analysed without retraining.
+# If interrupted, the same command resumes.
 #
 #   tmux new -s train
 #   bash scripts/run_elects.sh

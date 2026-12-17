@@ -1,1 +1,1 @@
-"""QuickDraw 조기 분류 실험 코드 (데이터 / 모델 / 학습 / 평가)."""
+"""QuickDraw early classification experiment code (data / model / training / evaluation)."""

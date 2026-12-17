@@ -1,9 +1,9 @@
-"""정지 점수 head의 입력이 미래 시점의 예측을 쓰지 않는지 확인한다.
+"""Check that the inputs to the stop-score head use no predictions from future steps.
 
-실행 (레포 루트에서):  python -m tests.test_stop_features
+Run (from the repo root):  python -m tests.test_stop_features
 
-시점 t 이후의 logits를 전부 바꿔도 시점 t까지의 입력이 변하지 않아야 한다.
-현재 시점 입력과 과거 이력 입력 둘 다 검사한다.
+Changing all logits after step t must leave the inputs up to step t unchanged.
+Both the current-step input and the past-history input are checked.
 """
 import torch
 
@@ -19,8 +19,8 @@ def test_features_are_causal() -> None:
             changed = logits.clone()
             changed[:, cut:] = torch.randn_like(changed[:, cut:])
             diff = (build_features(changed, history)[:, :cut] - base[:, :cut]).abs().max().item()
-            assert diff == 0.0, f"history={history}, cut={cut}: 미래 예측이 입력에 섞임 ({diff})"
-        print(f"features OK (history={history}, 입력 차원 {base.shape[-1]})")
+            assert diff == 0.0, f"history={history}, cut={cut}: future predictions leaked into the input ({diff})"
+        print(f"features OK (history={history}, input size {base.shape[-1]})")
 
 
 if __name__ == "__main__":

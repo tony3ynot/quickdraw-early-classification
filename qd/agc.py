@@ -1,11 +1,11 @@
-"""Accumulated Accuracy Gap Control (AGC): 조기 정지로 인한 정확도 손실을 통계적으로 통제하는 정지 기준 보정.
+"""Accumulated Accuracy Gap Control (AGC): calibrates the stopping rule so that the accuracy loss caused by early stopping is statistically controlled.
 
-원 논문: Ringel et al., "Early Time Classification with Accumulated Accuracy Gap Control", ICML 2024
+Original paper: Ringel et al., "Early Time Classification with Accumulated Accuracy Gap Control", ICML 2024
   https://proceedings.mlr.press/v235/ringel24a.html
 
-이 파일은 Transformer 담당 팀원이 논문의 조건부 Algorithm 1, 2를 독립 구현한 것을 그대로 가져온 것이다
-(논문 공식 구현 https://github.com/liranringel/etc 과 60회 무작위 비교에서 threshold가 일치했다고 보고됨).
-모든 모델에 같은 구현을 쓰기 위해 수정하지 않았다. 아래는 원 구현의 설명이다.
+This file is the Transformer teammate's independent implementation of the paper's conditional Algorithms 1 and 2, taken unchanged
+(reported to give the same thresholds as the official implementation https://github.com/liranringel/etc in 60 random comparisons).
+The code is unchanged so that every model uses the same implementation; only the comments were translated. The text below is the original implementation's description.
 
 Independent implementation from the published algorithms. Binary loss is
 full-correct AND early-wrong, not the signed difference in accuracies.
@@ -13,11 +13,11 @@ Stage 2 is an intersection-union test inside a fixed sequence; there is no
 Bonferroni division over accumulated times. A family division can be applied
 by the caller when certifying several independently trained backbones.
 
-사용법
+Usage
   calibrate(screen, holdout, alpha, delta, grid_step)
-    screen / holdout: {"confidence": 정지 점수 [N, K] (클수록 멈춰도 안전), "predictions": [N, K], "labels": [N]}
-    screen으로 시점별 threshold 후보를 찾고(Algorithm 1), 독립된 holdout에서 뒤 시점부터 검정한다(Algorithm 2).
-    점수가 threshold 이상인 첫 시점에서 정지한다. threshold가 None이면 그 시점에서는 정지하지 않는다.
+    screen / holdout: {"confidence": stop score [N, K] (higher = safer to stop), "predictions": [N, K], "labels": [N]}
+    Finds per-step threshold candidates on screen (Algorithm 1), then tests on the independent holdout starting from the last step (Algorithm 2).
+    Stops at the first step whose score is at or above the threshold. A threshold of None means no stopping at that step.
 """
 from __future__ import annotations
 

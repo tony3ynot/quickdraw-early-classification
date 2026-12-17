@@ -1,14 +1,14 @@
-"""QuickDraw 데이터: 다운로드, 전처리 캐시, 배치 생성.
+"""QuickDraw data: download, preprocessed cache, batching.
 
-데이터 출처: 공식 Sketch-RNN QuickDraw 데이터셋
+Source: the official Sketch-RNN QuickDraw dataset
   https://github.com/googlecreativelab/quickdraw-dataset#sketch-rnn-quickdraw-dataset
-클래스마다 `<class>.npz` 파일이 하나씩 있고, 그 안에 공식 분할
-(train 70,000 / valid 2,500 / test 2,500)이 이미 들어 있다. 분할을 여기서 새로 만들지 않는다.
+Each class has one `<class>.npz` file that already contains the official split
+(train 70,000 / valid 2,500 / test 2,500). No new split is made here.
 
-스케치 하나는 stroke-3 형식의 [점 개수, 3] int16 배열이다.
-  (Δx, Δy, pen_lift): 직전 점으로부터의 이동량, 그리고 이 점에서 펜을 떼면 1
+A sketch is an int16 array of shape [n_points, 3] in stroke-3 format.
+  (Δx, Δy, pen_lift): offset from the previous point, and 1 if the pen is lifted at this point
 
-실행 (VM의 레포 루트에서):
+Run (from the repo root on the VM):
   python -m qd_gru.data --config configs/gru_20cls.yaml
 """
 from __future__ import annotations
@@ -32,10 +32,10 @@ SPLITS = ("train", "valid", "test")
 
 
 # --------------------------------------------------------------------------- #
-# 1. 다운로드와 전처리 캐시
+# 1. Download and preprocessed cache
 # --------------------------------------------------------------------------- #
 def download_raw(classes: Sequence[str], raw_dir: Path) -> None:
-    """없는 클래스 파일만 공식 버킷에서 내려받는다."""
+    """Download only the missing class files from the official bucket."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     for name in classes:
         path = raw_dir / f"{name}.npz"
@@ -49,14 +49,14 @@ def download_raw(classes: Sequence[str], raw_dir: Path) -> None:
 
 
 def cache_dir_for(data_cfg: dict) -> Path:
-    """클래스 목록과 max_len이 같으면 같은 캐시를 재사용하도록 이름을 정한다."""
+    """Name the cache so that the same class list and max_len reuse the same cache."""
     classes = data_cfg["classes"]
     digest = hashlib.sha1(",".join(classes).encode()).hexdigest()[:8]
     return Path(data_cfg["cache_dir"]) / f"{len(classes)}cls_len{data_cfg['max_len']}_{digest}"
 
 
 def _pack(groups: list, max_len: int):
-    """가변 길이 스케치들을 0으로 패딩한 [N, T, 3] 배열 하나로 묶는다."""
+    """Pack variable-length sketches into one zero-padded [N, T, 3] array."""
     n_total = sum(len(sketches) for sketches, _ in groups)
     longest = max(len(s) for sketches, _ in groups for s in sketches)
     pad_len = min(max_len, longest)
@@ -77,7 +77,7 @@ def _pack(groups: list, max_len: int):
 
 
 def build_cache(data_cfg: dict) -> Path:
-    """원본 .npz → 학습에 바로 쓸 수 있는 배열 캐시. 이미 있으면 그대로 쓴다."""
+    """Raw .npz -> array cache ready for training. Reuses the cache if it already exists."""
     out = cache_dir_for(data_cfg)
     if (out / "meta.json").exists():
         validate_cache(out, data_cfg)
@@ -89,7 +89,7 @@ def build_cache(data_cfg: dict) -> Path:
     download_raw(classes, raw_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    groups = {split: [] for split in SPLITS}  # split -> [(스케치 배열들, 라벨)]
+    groups = {split: [] for split in SPLITS}  # split -> [(sketch arrays, label)]
     counts, length_stats = {}, {}
     for label, name in enumerate(classes):
         with np.load(raw_dir / f"{name}.npz", encoding="latin1", allow_pickle=True) as raw:
@@ -122,12 +122,12 @@ def build_cache(data_cfg: dict) -> Path:
         meta["truncated"][split] = n_truncated
         meta["pad_len"][split] = int(points.shape[1])
         if split == "train":
-            # 좌표 정규화 상수: train의 모든 (Δx, Δy) 표준편차 (Sketch-RNN과 같은 방식).
-            # 데이터셋 전체에 대한 상수 하나이므로 개별 스케치의 미래 점 정보를 쓰지 않는다.
+            # Coordinate normalization constant: std of all (Δx, Δy) in train (as in Sketch-RNN).
+            # It is a single dataset-wide constant, so it uses no future points of any individual sketch.
             valid_mask = np.arange(points.shape[1])[None, :] < lengths[:, None]
             meta["scale"] = float(points[..., :2][valid_mask].std(dtype=np.float64))
 
-    # meta.json을 마지막에 써서, 이 파일이 있으면 캐시가 완성된 것으로 본다.
+    # meta.json is written last, so its presence means the cache is complete.
     with open(out / "meta.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
     validate_cache(out, data_cfg)
@@ -172,19 +172,19 @@ def load_meta(cache_dir: Path) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# 2. 메모리(GPU)에 올려 두고 쓰는 데이터 분할
+# 2. Data splits held in (GPU) memory
 # --------------------------------------------------------------------------- #
 @dataclass
 class SketchSplit:
-    """한 분할(train/valid/test) 전체. 텐서를 통째로 GPU에 올려 인덱싱만으로 배치를 만든다.
+    """One whole split (train/valid/test). The tensors live entirely on the GPU and batches are made by indexing.
 
-    데이터가 작아서(train 140만 개 ≈ 1.5GB) DataLoader 워커 없이도 충분히 빠르다.
+    The data is small (1.4M train sketches ≈ 1.5GB), so this is fast enough without DataLoader workers.
     """
 
-    points: torch.Tensor   # int16 [N, T, 3], 뒤쪽은 0으로 패딩
-    lengths: torch.Tensor  # int64 [N], 스케치별 실제 점 개수
+    points: torch.Tensor   # int16 [N, T, 3], zero-padded at the end
+    lengths: torch.Tensor  # int64 [N], actual number of points per sketch
     labels: torch.Tensor   # int64 [N]
-    scale: float           # (Δx, Δy)를 나누는 정규화 상수
+    scale: float           # normalization constant that (Δx, Δy) are divided by
 
     def __len__(self) -> int:
         return self.points.shape[0]
@@ -194,10 +194,10 @@ class SketchSplit:
                            self.labels.to(device), self.scale)
 
     def batch(self, idx: torch.Tensor):
-        """인덱스 → (모델 입력 x [B, L, 3] float, lengths [B], labels [B]).
+        """Indices -> (model input x [B, L, 3] float, lengths [B], labels [B]).
 
-        L은 이 배치에서 가장 긴 스케치의 길이. 패딩은 항상 뒤에 붙으므로
-        causal 모델에서는 실제 점 위치의 출력에 영향을 주지 않는다.
+        L is the length of the longest sketch in the batch. Padding is always at the end,
+        so in a causal model it does not affect the outputs at real point positions.
         """
         lengths = self.lengths[idx]
         x = self.points[idx, : int(lengths.max())].float()
@@ -230,22 +230,22 @@ def load_split(cache_dir: Path, split: str) -> SketchSplit:
 
 
 # --------------------------------------------------------------------------- #
-# 3. 관찰 비율 → 관찰한 점 개수
+# 3. Observation fraction -> number of observed points
 # --------------------------------------------------------------------------- #
 def prefix_lengths(lengths: torch.Tensor, fractions: Sequence[float]) -> torch.Tensor:
-    """스케치 길이 [N] → 각 관찰 비율에서 본 점 개수 [N, K].
+    """Sketch lengths [N] -> number of points seen at each observation fraction [N, K].
 
-    전체 점 개수 n의 비율 f 시점에는 앞에서부터 ceil(n * f)개(최소 1개)를 본 것으로 정의한다.
-    팀 공통 평가 정의이므로 모든 모델이 이 함수를 같이 써야 한다.
+    At fraction f of a sketch with n points, the first ceil(n * f) points (at least 1) are seen.
+    This is the shared team evaluation definition, so every model must use this function.
     """
     f = torch.tensor(list(fractions), dtype=torch.float64, device=lengths.device)
-    # 1e-9: 40 * 0.1 = 4.000000001 같은 부동소수점 오차로 한 점 더 보는 것을 막는다.
+    # 1e-9: prevents seeing one extra point due to floating-point error such as 40 * 0.1 = 4.000000001.
     k = torch.ceil(lengths.double().unsqueeze(1) * f - 1e-9).long()
     return torch.minimum(k.clamp(min=1), lengths.unsqueeze(1))
 
 
 # --------------------------------------------------------------------------- #
-# CLI: 데이터 준비 + 클래스별 개수 출력
+# CLI: prepare data + print per-class counts
 # --------------------------------------------------------------------------- #
 def main() -> None:
     parser = argparse.ArgumentParser(description="QuickDraw 데이터 다운로드 및 캐시 생성")

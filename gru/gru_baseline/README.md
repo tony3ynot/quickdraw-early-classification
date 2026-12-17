@@ -1,30 +1,30 @@
 # GRU baseline
 
-2-layer GRU를 CE로 학습하고 Fixed 0.9로 평가한다. 데이터와 전처리는 Mamba와 같은 캐시(`~/data/quickdraw/cache`)를 쓰고, 결과는 `~/runs/gru2_20cls`에 저장된다.
+Trains a 2-layer GRU with CE and evaluates it with Fixed 0.9. Data and preprocessing share the Mamba cache (`~/data/quickdraw/cache`); results go to `~/runs/gru2_20cls`.
 
 ```bash
-python -m qd_gru.data --config configs/gru_20cls.yaml   # 데이터 개수 확인 (1,400,000 / 50,000 / 50,000)
-bash scripts/smoke.sh                                    # 단위 테스트 + 20 step 학습 + test 32개 평가
-bash scripts/run_baseline.sh                             # 30 epoch 학습 후 test 평가. 끊기면 last.pt에서 이어서
-python -m qd_gru.evaluate --config configs/gru_20cls.yaml   # 평가만 다시
+python -m qd_gru.data --config configs/gru_20cls.yaml   # check sample counts (1,400,000 / 50,000 / 50,000)
+bash scripts/smoke.sh                                    # unit tests + 20 training steps + evaluation on 32 test sketches
+bash scripts/run_baseline.sh                             # 30 epochs, then test evaluation; resumes from last.pt if interrupted
+python -m qd_gru.evaluate --config configs/gru_20cls.yaml   # rerun evaluation only
 ```
 
-## 설정
+## Setup
 
-| 항목 | 값 |
+| Item | Value |
 |---|---|
-| 모델 | Linear(3→256) → 단방향 GRU 2층 (hidden 256) → LayerNorm → Linear(256→20), 796,180개 |
-| 입력 | stroke-3 `(Δx, Δy, pen_lift)`, Δx·Δy를 train 표준편차로 나눔, 최대 200점 |
-| Loss | 패딩이 아닌 모든 점의 CE 평균 |
-| 학습 | 30 epoch, batch 512, AdamW (lr 1e-3, wd 0.05), warmup 1,000 step 후 cosine, grad clip 1.0, BF16 |
-| best 선택 | validation에서 10%~100% 관찰 시점 정확도 평균이 가장 높은 epoch |
-| 평가 | test 50,000개, batch 1, FP32 |
+| Model | Linear(3→256) → unidirectional 2-layer GRU (hidden 256) → LayerNorm → Linear(256→20), 796,180 parameters |
+| Input | stroke-3 `(Δx, Δy, pen_lift)`, Δx and Δy divided by the train standard deviation, at most 200 points |
+| Loss | CE averaged over all non-padding points |
+| Training | 30 epochs, batch 512, AdamW (lr 1e-3, wd 0.05), 1,000 warmup steps then cosine, grad clip 1.0, BF16 |
+| Best epoch | highest mean validation accuracy over the 10%-100% checkpoints |
+| Evaluation | 50,000 test sketches, batch 1, FP32 |
 
-## 평가 방식
+## Evaluation
 
-관찰 시점 f에서 앞의 `max(1, ceil(N·f))`개 점을 보고, max softmax가 처음 0.9 이상인 시점에 멈춘다 (끝까지 안 되면 100%). 같은 정책을 두 방식으로 실제 실행해서 비용을 잰다.
+At observation fraction f the model sees the first `max(1, ceil(N·f))` points and stops at the first checkpoint where the max softmax reaches 0.9 (or at 100%). The same policy is actually run in two ways to measure cost:
 
-- `recompute`: 시점마다 prefix 전체를 처음부터 다시 처리
-- `stream_chunk`: hidden state를 유지하고 새로 들어온 점만 처리
+- `recompute`: process the whole prefix from scratch at every checkpoint
+- `stream_chunk`: keep the hidden state and process only the new points
 
-FLOPs는 MAC 1회 = 1 FLOP으로 센 행렬 연산량이다. 길이 T prefix 한 번의 비용은 `787,200·T + 5,120` (입력 projection, GRU 행렬곱, 마지막 점의 분류 head). latency는 GPU 동기화 후 `time.perf_counter`로 재며, 데이터 로딩과 warmup 100개는 뺀다.
+FLOPs count matrix multiply-accumulates (1 MAC = 1 FLOP). One pass over a prefix of length T costs `787,200·T + 5,120` (input projection, GRU matrix products, classification head on the last point). Latency is measured with `time.perf_counter` after GPU synchronization, excluding data loading and 100 warmup sketches.

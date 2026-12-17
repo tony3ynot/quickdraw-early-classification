@@ -1,29 +1,30 @@
-"""후속 실험: 정지 점수를 무엇으로 학습시키는 것이 좋은가 (B0~B4).
+"""Follow-up study: what should the stop score be trained on? (B0~B4)
 
-분류 모델은 고정하고, 저장해 둔 관찰 시점별 예측 위에서 "지금 멈춰도 되는가"를 판단하는
-작은 신경망(정지 점수 head)만 학습한다. 모든 조건의 정지 threshold는 같은 AGC 설정으로 보정한다.
+The classifier is frozen. On top of the saved per-observation-point predictions, only a small network
+(the stop-score head) is trained to judge "is it OK to stop now?". The stop thresholds of all conditions
+are calibrated with the same AGC settings.
 
-  조건  학습 목표                     입력                정지 점수
-  B0    없음                          -                   Max Softmax (기존 AGC 기준선)
-  B1    Correctness                   현재 시점           q_C
-  B2    Correctness                   현재 + 과거 이력    q_C
-  B3    Harmful Risk                  현재 시점           1 − q_H
-  B4    Harmful Risk                  현재 + 과거 이력    1 − q_H
+  Cond  Training target               Input               Stop score
+  B0    none                          -                   Max Softmax (existing AGC baseline)
+  B1    Correctness                   current point       q_C
+  B2    Correctness                   current + history   q_C
+  B3    Harmful Risk                  current point       1 − q_H
+  B4    Harmful Risk                  current + history   1 − q_H
 
-  Correctness  z_C[t] = 1(시점 t의 예측 == 정답)
-  Harmful Risk z_H[t] = 1(완성 스케치의 예측 == 정답  그리고  시점 t의 예측 != 정답)
-  완성 스케치의 예측과 정답은 학습 목표와 평가에만 쓰고, head의 입력에는 넣지 않는다.
+  Correctness  z_C[t] = 1(prediction at point t == label)
+  Harmful Risk z_H[t] = 1(full-sketch prediction == label  and  prediction at point t != label)
+  The full-sketch prediction and the label are used only for training targets and evaluation, never as head input.
 
-데이터 사용 (Transformer 담당 팀원의 분할을 그대로 따른다)
-  train 1,400,000       head 학습
-  valid model_selection head 체크포인트 선택 (10,000)
-  valid screening       AGC threshold 후보 탐색 (20,000)
-  valid calibration     AGC 최종 검정 (20,000, screening과 독립)
-  test 50,000           최종 평가. 이미 여러 번 분석에 쓰인 데이터라 결과는 탐색적 성격이다.
+Data usage (follows the split made by the teammate in charge of the Transformer)
+  train 1,400,000       head training
+  valid model_selection head checkpoint selection (10,000)
+  valid screening       AGC threshold candidate search (20,000)
+  valid calibration     AGC final hypothesis test (20,000, independent of screening)
+  test 50,000           final evaluation. This data has already been used in several analyses, so the results are exploratory.
 
-실행 (VM의 레포 루트에서):
+Run (from the repo root on the VM):
   python -m qd.stop_scores --config configs/stop_score_study_transformer.yaml
-출력: <out_dir>/<name>/results.json, summary.md
+Output: <out_dir>/<name>/results.json, summary.md
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ from scipy.stats import rankdata
 from qd import agc
 from qd.policies import stopping_metrics
 
-CONDITIONS = {  # 이름: (학습 목표, 과거 이력 사용 여부)
+CONDITIONS = {  # name: (training target, whether past history is used)
     "B1": ("correctness", False),
     "B2": ("correctness", True),
     "B3": ("harmful", False),
@@ -58,15 +59,15 @@ LABELS = {
 
 
 # --------------------------------------------------------------------------- #
-# 1. 저장된 예측 읽기
+# 1. Reading saved predictions
 # --------------------------------------------------------------------------- #
 def load_traces(spec: dict) -> dict:
-    """관찰 시점별 예측 → {"logits": [N, K, C] float32, "labels": [N]}.
+    """Per-observation-point predictions → {"logits": [N, K, C] float32, "labels": [N]}.
 
     format
-      npz       : logits, labels (+ indices) 가 든 .npz 파일 (Transformer handoff의 valid/test)
-      npy_dir   : logits.npy, labels.npy 가 든 폴더 (export_train_logits.py 출력)
-      mamba_obs : qd/dump.py 가 만든 obs_<split>.npz
+      npz       : .npz file holding logits, labels (+ indices) (valid/test from the Transformer handoff)
+      npy_dir   : folder holding logits.npy, labels.npy (output of export_train_logits.py)
+      mamba_obs : obs_<split>.npz made by qd/dump.py
     """
     path = Path(spec["path"]).expanduser()
     if spec["format"] == "npy_dir":
@@ -87,14 +88,15 @@ def targets(logits: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, np.ndar
 
 
 # --------------------------------------------------------------------------- #
-# 2. head의 입력: 그 시점까지의 예측만 쓴다 (미래 시점의 값은 들어가지 않는다)
+# 2. Head input: only predictions up to that point are used (no values from later points)
 # --------------------------------------------------------------------------- #
 @torch.no_grad()
 def build_features(logits: torch.Tensor, history: bool) -> torch.Tensor:
-    """logits [N, K, C] → 입력 [N, K, F].
+    """logits [N, K, C] → input [N, K, F].
 
-    현재 시점: 크기순으로 정렬한 확률, 클래스별 확률, margin(1등 − 2등), entropy, 관찰 시점 one-hot
-    과거 이력: 직전 시점 대비 변화와, 지금까지의 예측이 얼마나 안정적이었는지를 요약한 값들
+    Current point: probabilities sorted in descending order, per-class probabilities, margin (top-1 − top-2),
+                   entropy, one-hot of the observation point
+    History: change from the previous point, and values summarizing how stable the predictions have been so far
     """
     n, k, c = logits.shape
     p = logits.float().softmax(-1)
@@ -105,29 +107,29 @@ def build_features(logits: torch.Tensor, history: bool) -> torch.Tensor:
     parts = [ordered, p, margin.unsqueeze(-1), entropy.unsqueeze(-1), when]
     if history:
         pred = p.argmax(-1)
-        # 첫 관찰 이전은 "아무 정보 없음"(균등 분포)으로 둔다.
+        # Before the first observation, use "no information" (uniform distribution).
         prev_p = torch.cat([torch.full_like(p[:, :1], 1.0 / c), p[:, :-1]], dim=1)
         prev_ordered = prev_p.sort(-1, descending=True).values
         prev_conf, prev_margin = prev_ordered[..., 0], prev_ordered[..., 0] - prev_ordered[..., 1]
         changed = torch.zeros_like(conf)
-        changed[:, 1:] = (pred[:, 1:] != pred[:, :-1]).float()          # 예측 클래스가 직전과 달라졌는가
-        streak = torch.zeros_like(conf)                                   # 같은 예측을 연속으로 유지한 시점 수
+        changed[:, 1:] = (pred[:, 1:] != pred[:, :-1]).float()          # whether the predicted class changed from the previous point
+        streak = torch.zeros_like(conf)                                   # number of consecutive points with the same prediction
         for t in range(1, k):
             streak[:, t] = (streak[:, t - 1] + 1) * (1 - changed[:, t])
         steps = torch.arange(1, k + 1, device=logits.device, dtype=torch.float32)
         hist = [
             prev_conf, conf - prev_conf, prev_margin, margin - prev_margin,
             changed, changed.cumsum(1) / k, streak / k,
-            prev_p.gather(-1, pred.unsqueeze(-1)).squeeze(-1),            # 지금 예측한 클래스를 직전에는 얼마나 믿었나
-            (p - prev_p).abs().sum(-1) / 2,                               # 확률 분포가 직전 대비 얼마나 바뀌었나
-            conf.cummax(1).values, conf.cumsum(1) / steps,                # 지금까지의 최대·평균 confidence
+            prev_p.gather(-1, pred.unsqueeze(-1)).squeeze(-1),            # how much the previous point believed the currently predicted class
+            (p - prev_p).abs().sum(-1) / 2,                               # how much the probability distribution changed from the previous point
+            conf.cummax(1).values, conf.cumsum(1) / steps,                # max and mean confidence so far
         ]
         parts.append(torch.stack(hist, dim=-1))
     return torch.cat(parts, dim=-1)
 
 
 # --------------------------------------------------------------------------- #
-# 3. 정지 점수 head 학습
+# 3. Training the stop-score head
 # --------------------------------------------------------------------------- #
 class ScoreHead(nn.Module):
     def __init__(self, d_in: int, hidden: int):
@@ -141,7 +143,7 @@ class ScoreHead(nn.Module):
 
 
 def train_head(x_train, z_train, x_select, z_select, hp: dict, seed: int):
-    """(시점, 스케치) 쌍을 무작위로 뽑아 BCE로 학습하고, 선택용 데이터의 BCE가 가장 낮은 상태를 고른다."""
+    """Trains with BCE on randomly sampled (time point, sketch) pairs and keeps the state with the lowest BCE on the selection data."""
     torch.manual_seed(seed)
     rng = torch.Generator(device=x_train.device).manual_seed(seed)
     flat_x, flat_z = x_train.reshape(-1, x_train.shape[-1]), z_train.reshape(-1)
@@ -169,10 +171,10 @@ def train_head(x_train, z_train, x_select, z_select, hp: dict, seed: int):
 
 
 # --------------------------------------------------------------------------- #
-# 4. 평가 도구
+# 4. Evaluation tools
 # --------------------------------------------------------------------------- #
 def auroc(score: np.ndarray, positive: np.ndarray) -> float | None:
-    """점수가 높을수록 positive인지의 AUROC (순위 기반)."""
+    """AUROC of higher scores indicating positives (rank-based)."""
     positive = positive.astype(bool).ravel()
     n_pos, n_neg = int(positive.sum()), int((~positive).sum())
     if not n_pos or not n_neg:
@@ -188,7 +190,7 @@ def evaluate_policy(score: np.ndarray, thresholds, data: dict) -> tuple[dict, np
 
 
 def paired_bootstrap(stops_a, stops_b, data: dict, repeats: int, seed: int) -> dict:
-    """같은 test 스케치를 복원 추출해서, 조건 A − 기준 B 의 차이에 대한 95% 구간을 구한다."""
+    """Resamples the same test sketches with replacement to get a 95% interval for the difference condition A − reference B."""
     preds, labels, fractions = data["logits"].argmax(-1), data["labels"], data["fractions"]
     rows = np.arange(len(labels))
     acc = (preds[rows, stops_a] == labels).astype(np.float64) - (preds[rows, stops_b] == labels)
@@ -203,7 +205,7 @@ def paired_bootstrap(stops_a, stops_b, data: dict, repeats: int, seed: int) -> d
 
 
 # --------------------------------------------------------------------------- #
-# 5. 실험 실행
+# 5. Running the experiment
 # --------------------------------------------------------------------------- #
 def run(cfg: dict) -> dict:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -215,7 +217,7 @@ def run(cfg: dict) -> dict:
     test = load_traces(cfg["traces"]["test"])
     test["fractions"] = fractions
 
-    # valid 내부 분할: 파일에는 "원래 캐시 행 번호"가 들어 있으므로 예측 파일의 행으로 바꾼다.
+    # Partitions within valid: the file holds "original cache row numbers", so map them to rows of the prediction file.
     row_of = {int(original): row for row, original in enumerate(valid["indices"])}
     with np.load(Path(cfg["partitions"]).expanduser()) as f:
         parts = {name: np.array([row_of[int(i)] for i in f[name]]) for name in f.files}
@@ -245,15 +247,15 @@ def run(cfg: dict) -> dict:
     metrics, stops_b0 = evaluate_policy(conf["test"], policy["thresholds"], test)
     result["conditions"]["B0"] = {"thresholds": policy["thresholds"], "candidate_thresholds": policy["candidate_thresholds"],
                                   "test": metrics}
-    if ac.get("reference_delta"):  # 팀원의 기존 AGC 결과(δ가 다름)가 재현되는지 확인용
+    if ac.get("reference_delta"):  # to check that the teammate's earlier AGC result (different δ) is reproduced
         ref = calibrate(conf, ac["reference_delta"])
         result["reference_b0"] = {"delta": ac["reference_delta"], "thresholds": ref["thresholds"],
                                   "test": evaluate_policy(conf["test"], ref["thresholds"], test)[0]}
-    fixed = np.full(len(fractions), 0.9)  # 팀 공통 baseline 규칙 (참고용)
+    fixed = np.full(len(fractions), 0.9)  # team-wide baseline rule (for reference)
     result["fixed_0.9"] = stopping_metrics(agc.stop_indices(conf["test"], fixed), test["logits"].argmax(-1),
                                            test["labels"], fractions)
 
-    # ---- B1~B4: 정지 점수 head ----
+    # ---- B1~B4: stop-score heads ----
     z_correct, z_harmful = targets(train["logits"], train["labels"])
     train_logits = torch.from_numpy(train["logits"]).to(device)
     z_train = {"correctness": torch.from_numpy(z_correct).float().to(device),
@@ -277,7 +279,7 @@ def run(cfg: dict) -> dict:
             head, log = train_head(feats["train"], z_train[target], feats["select"], z_select, hp, seed)
             with torch.no_grad():
                 prob = {name: torch.sigmoid(head(feats[name])).cpu().numpy() for name in splits}
-            # AGC는 "점수가 클수록 멈춰도 안전"을 가정하므로, 위험 확률은 1에서 뺀다.
+            # AGC assumes "higher score = safer to stop", so the risk probability is subtracted from 1.
             score = prob if target == "correctness" else {name: 1.0 - value for name, value in prob.items()}
             policy = calibrate(score, ac["delta"])
             metrics, stops = evaluate_policy(score["test"], policy["thresholds"], test)

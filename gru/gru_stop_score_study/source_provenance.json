@@ -3,11 +3,12 @@
   "source": "user-uploaded quickdraw-early-classification-main(1).zip",
   "zip_sha256": "66ee13ee0c32bed46c8bad48338cc95a91108bf16938aa1ca35ce8df994a62b2",
   "upstream_files_unchanged": {
-    "qd/__init__.py": "a5fc4ab98a3da0dbdff73109c90c30cea287fd9ec6dc96d24f5cb423e9f8a256",
-    "qd/agc.py": "e5edf5f1f99e94bc775b96b4f0ebbc6f9373f31b50e1913d99ec10a958a3f626",
-    "qd/stop_scores.py": "431772ed0025bee01cedeaa3178b187d6f70c3a85f99bbc8c72c2db76480cffc",
-    "qd/policies.py": "b6f8774f01b9a878684452dc4811017a4f14cb3ed10fb4fc910f878ec54f3b53",
+    "qd/__init__.py": "4089fb71ba53b15ab4112e89899f0277ab8c1685b4f2cacd22efc844f1ed6dbe",
+    "qd/agc.py": "2ba959a7bdda263f47264c2bcbc7bd848de5ed3f9216b6e40e9f8a0f8f98f60e",
+    "qd/stop_scores.py": "0ec3d6c94684b56257ff1a08f74566bfb3d424ae197855118899650da248a8a3",
+    "qd/policies.py": "0deb9c6b241bbec5c1d80b1ba79146c2c96c1e63944519337bece7d376438079",
     "data_splits/partition_summary.json": "0f3f779dd69f18af79b15c51e3a3c23a0552c50ba439ffae9d6c6fa8f872a1b3",
     "data_splits/validation_partitions.npz": "2d9d4622878f7a05317cdb8a36df64a57aa1cbe97cb9df9f2c7a102db5e7e271"
-  }
+  },
+  "note": "Comments in the qd/ files were translated to English after the study runs; the code is unchanged. results.json in results/stop_score_study/gru_*/ records the hashes of the earlier Korean-comment versions (git history)."
 }

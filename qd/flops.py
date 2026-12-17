@@ -1,14 +1,14 @@
-"""Mamba 분류기의 추론 연산량(FLOPs)을 수식으로 계산한다.
+"""Analytic count of the inference cost (FLOPs) of the Mamba classifier.
 
-fvcore/thop 같은 도구는 Mamba의 selective scan(커스텀 CUDA 연산)을 세지 못해 값이 작게 나온다.
-그래서 직접 센다. 세는 기준은 fvcore와 같다.
-  - 곱셈-덧셈 1회 = 1 FLOP (Linear: in*out, Conv1d: (in/groups)*kernel*out)
-  - 활성화 함수, 정규화, exp/softplus 같은 원소별 연산은 세지 않는다.
-  - selective scan은 토큰 하나, 채널 하나, 상태 하나마다 곱셈 4회로 센다:
-      exp(Δ·A)의 Δ·A, Δ·B·x, 상태 갱신 h = Ā·h + B̄x, 출력 y += C·h
-    여기에 채널마다 D·x skip과 gate 곱(y·silu(z)) 2회를 더한다.
+Tools such as fvcore/thop cannot count Mamba's selective scan (a custom CUDA op), so their numbers come out too small.
+So we count by hand, using the same conventions as fvcore.
+  - one multiply-add = 1 FLOP (Linear: in*out, Conv1d: (in/groups)*kernel*out)
+  - activations, normalization and elementwise ops such as exp/softplus are not counted.
+  - the selective scan is counted as 4 multiplies per token, per channel, per state:
+      Δ·A in exp(Δ·A), Δ·B·x, the state update h = Ā·h + B̄x, and the output y += C·h
+    plus 2 per channel for the D·x skip and the gate product (y·silu(z)).
 
-모든 층이 토큰(점)마다 같은 연산을 하므로 FLOPs는 관찰한 점 개수에 정확히 비례한다.
+Every layer does the same computation for each token (point), so FLOPs are exactly proportional to the number of observed points.
 """
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ from mamba_ssm import Mamba
 
 
 def flops_per_token(model: nn.Module) -> int:
-    """점 하나를 처리하는 데 드는 FLOPs (분류 head 제외)."""
+    """FLOPs to process one point (excluding the classification head)."""
     total = 0
     for module in model.modules():
         if module is model.head or module is getattr(model, "stop_head", None):
-            continue  # 출력 head는 점마다가 아니라 예측을 읽을 때만 계산한다
+            continue  # the output head is computed only when a prediction is read, not for every point
         if isinstance(module, nn.Linear):
             total += module.in_features * module.out_features
         elif isinstance(module, nn.Conv1d):
@@ -32,7 +32,7 @@ def flops_per_token(model: nn.Module) -> int:
 
 
 def head_flops(model: nn.Module) -> int:
-    """예측을 한 번 읽는 비용: 분류 head (+ 있으면 정지 head). 추론에서는 마지막 위치에만 적용."""
+    """Cost of reading one prediction: the classification head (+ the stop head if present). Applied only at the last position during inference."""
     total = model.head.in_features * model.head.out_features
     stop_head = getattr(model, "stop_head", None)
     if stop_head is not None:
@@ -41,5 +41,5 @@ def head_flops(model: nn.Module) -> int:
 
 
 def forward_flops(model: nn.Module, n_points: int) -> int:
-    """점 n_points개짜리 prefix를 처음부터 한 번 추론하는 FLOPs."""
+    """FLOPs of one inference from scratch on a prefix of n_points points."""
     return n_points * flops_per_token(model) + head_flops(model)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ELECTS 학습(scripts/run_elects.sh)이 끝난 뒤의 분석. 저장된 obs_*.npz만 쓰므로 몇 분이면 끝난다.
-#   1) ELECTS 모델: 고정 threshold와 정지 head를 baseline과 같은 정확도에서 비교 (stop_report)
-#   2) baseline과 ELECTS 모델에 Deep Optimal Stopping 학습
+# Analysis after ELECTS training (scripts/run_elects.sh). Uses only the saved obs_*.npz, so it takes minutes.
+#   1) ELECTS model: fixed threshold vs. stop head at the baseline's accuracy (stop_report)
+#   2) Deep Optimal Stopping on the baseline and ELECTS models
 #
 #   bash scripts/post_elects.sh
 set -uo pipefail

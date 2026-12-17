@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 빠른 실행 확인 (GPU 불필요, 수 분). 학습은 하지 않고 저장된 가중치와 출력만 쓴다.
+# Quick check that runs without a GPU in a few minutes. No training: it uses the saved weights and outputs.
 #
-#   bash scripts/demo.sh [gru_calibration_raw.tar.gz 경로, 기본값 outputs/ 안]
-#   PYTHON=.venv/bin/python bash scripts/demo.sh      # 다른 파이썬을 쓸 때
+#   bash scripts/demo.sh [path to gru_calibration_raw.tar.gz, default: inside outputs/]
+#   PYTHON=.venv/bin/python bash scripts/demo.sh      # to use a different Python
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONIOENCODING=utf-8
@@ -10,17 +10,17 @@ PY=${PYTHON:-python}
 RAW=${1:-outputs/gru_calibration_raw.tar.gz}
 step() { printf '\n========== %s ==========\n' "$1"; }
 
-step "1. 정지 점수 입력 특징이 미래 시점을 쓰지 않는지 검사"
+step "1. Stop-score features never use future observations"
 $PY -m tests.test_stop_features
 
-step "2. Transformer 단위 테스트 (causal mask, KV cache, KD loss, AGC)"
+step "2. Transformer unit tests (causal mask, KV cache, KD loss, AGC)"
 (cd transformer && $PY -m pytest tests -q)
 
-step "3. 실제 test 스케치: 시점별 예측과 Fixed 0.9 / AGC 정지 시점 (CE, KD)"
+step "3. Real test sketches: prediction at each checkpoint and Fixed 0.9 / AGC stops (CE, KD)"
 (cd transformer && $PY demo_stop.py samples/bicycle.npy samples/umbrella.npy \
   && $PY demo_stop.py samples/bicycle.npy --checkpoint models/kd_best.pt)
 
-step "4. 저장된 출력으로 논문 Table 3, 4, 5(a) 계산"
+step "4. Paper Tables 3, 4, 5(a) from the saved outputs"
 if [ -f "$RAW" ]; then
   $PY analysis/analyze.py "$RAW" --results results --out analysis/out
   $PY - <<'PY'
@@ -30,5 +30,5 @@ t = s.pivot_table(index="model", columns="condition", values="MO", sort=False).r
 print("\nTable 3 Mean Observation (%):\n" + t.to_string())
 PY
 else
-  echo "$RAW 가 없어 건너뜀 (GRU test 예측 묶음)"
+  echo "Skipped: $RAW not found (GRU test prediction bundle)"
 fi

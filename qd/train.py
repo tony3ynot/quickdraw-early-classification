@@ -1,19 +1,19 @@
-"""학습 스크립트.
+"""Training script.
 
-실행 (VM의 레포 루트에서, 가상환경 활성화 후):
-  python -m qd.train --config configs/mamba_20cls.yaml            # 처음부터
-  python -m qd.train --config configs/mamba_20cls.yaml --resume   # 중단된 곳부터 이어서
+Run (from the repo root on the VM, after activating the virtual environment):
+  python -m qd.train --config configs/mamba_20cls.yaml            # from scratch
+  python -m qd.train --config configs/mamba_20cls.yaml --resume   # continue from where it stopped
 
-학습 방식: 스케치의 모든 시점에 분류 loss를 건다 (dense per-step cross-entropy).
-모델이 causal이므로 위치 t의 loss는 "앞 t+1개 점만 보고 맞히기"를 학습시키는 것과 같다.
-마지막 시점에만 loss를 걸면 그리다 만 스케치에 대한 예측이 거의 학습되지 않는다
-(SketchMamba, arXiv 2607.23580의 ablation 참고).
+Training: a classification loss is applied at every step of the sketch (dense per-step cross-entropy).
+Since the model is causal, the loss at position t is the same as training it to "classify from only the first t+1 points".
+If the loss is applied only at the last step, predictions on partly drawn sketches are barely learned
+(see the ablation in SketchMamba, arXiv 2607.23580).
 
-출력 (~/runs/<run_name>/):
-  train.log           진행 로그
-  history.json        epoch별 검증 결과와 소요 시간
-  best.pt / last.pt   체크포인트 (best 기준: valid에서 10개 관찰 시점 정확도의 평균)
-  train_summary.json  총 학습 시간, 파라미터 수 등 요약
+Outputs (~/runs/<run_name>/):
+  train.log           progress log
+  history.json        per-epoch validation results and elapsed time
+  best.pt / last.pt   checkpoints (best criterion: mean accuracy over the 10 observation points on valid)
+  train_summary.json  summary: total training time, number of parameters, etc.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from qd.model import build_model
 
 def dense_cross_entropy(logits: torch.Tensor, lengths: torch.Tensor, labels: torch.Tensor,
                         reduction: str = "mean") -> torch.Tensor:
-    """패딩이 아닌 모든 시점에 대한 cross-entropy. logits [B, L, C]."""
+    """Cross-entropy over all non-padding steps. logits [B, L, C]."""
     batch, seq_len, _ = logits.shape
     is_real = torch.arange(seq_len, device=logits.device).unsqueeze(0) < lengths.unsqueeze(1)
     targets = labels.unsqueeze(1).expand(batch, seq_len)
@@ -43,18 +43,18 @@ def dense_cross_entropy(logits: torch.Tensor, lengths: torch.Tensor, labels: tor
 def elects_loss(logits: torch.Tensor, stop_logit: torch.Tensor, lengths: torch.Tensor,
                 labels: torch.Tensor, fractions, alpha: float,
                 fixed_stop_weights=None) -> torch.Tensor:
-    """ELECTS loss (Rußwurm et al., arXiv 1901.10681)를 10개 관찰 시점에 적용한 것.
+    """ELECTS loss (Rußwurm et al., arXiv 1901.10681) applied to the 10 observation points.
 
-    관찰 시점 k마다 모델이 정지 확률 δ_k를 낸다 (마지막 시점은 δ = 1).
-      P(k에서 멈춤) = δ_k · Π_{j<k} (1 − δ_j)
-      loss = Σ_k P(k에서 멈춤) · [ α · CE_k − (1 − α) · p_k(정답) · (1 − 관찰 비율_k) ]
-    첫 항은 멈추는 시점의 분류 loss, 둘째 항은 일찍 맞힐수록 큰 보상이다.
+    At each observation point k the model outputs a stopping probability δ_k (δ = 1 at the last point).
+      P(stop at k) = δ_k · Π_{j<k} (1 − δ_j)
+      loss = Σ_k P(stop at k) · [ α · CE_k − (1 − α) · p_k(true class) · (1 − observed fraction_k) ]
+    The first term is the classification loss at the stopping point; the second is a reward that is larger the earlier the answer is correct.
 
-    원 논문과 다른 점: 원 논문은 모든 시점에 ε/T를 더해 초반 붕괴를 막는데,
-    여기서는 그 역할을 baseline의 dense cross-entropy가 맡는다 (main에서 두 loss를 더한다).
+    Difference from the original paper: the paper adds ε/T at every step to prevent early collapse;
+    here that role is played by the baseline dense cross-entropy (main adds the two losses).
 
-    fixed_stop_weights (길이 K)를 주면 정지 head를 쓰지 않고 P(k에서 멈춤)을 이 값으로 고정한다.
-    "정지를 함께 학습한 효과"와 "관찰 시점에 loss 가중치를 더 준 효과"를 가르기 위한 비교 실험용이다.
+    If fixed_stop_weights (length K) is given, the stop head is not used and P(stop at k) is fixed to these values.
+    This is for a comparison that separates "the effect of learning to stop jointly" from "the effect of extra loss weight at the observation points".
     """
     pos = prefix_lengths(lengths, fractions) - 1                                  # [B, K]
     obs_logits = logits.float().gather(1, pos.unsqueeze(-1).expand(-1, -1, logits.shape[-1]))
@@ -63,10 +63,10 @@ def elects_loss(logits: torch.Tensor, stop_logit: torch.Tensor, lengths: torch.T
                               dtype=torch.float32).unsqueeze(0)                    # [1, K]
     else:
         delta = torch.sigmoid(stop_logit.float().gather(1, pos))
-        delta = torch.cat([delta[:, :-1], torch.ones_like(delta[:, :1])], dim=1)   # 마지막은 강제 정지
+        delta = torch.cat([delta[:, :-1], torch.ones_like(delta[:, :1])], dim=1)   # the last step always stops
         still_going = torch.cumprod(1 - delta[:, :-1], dim=1)
         still_going = torch.cat([torch.ones_like(delta[:, :1]), still_going], dim=1)  # Π_{j<k} (1 − δ_j)
-        p_stop = delta * still_going                                               # [B, K], 합이 1
+        p_stop = delta * still_going                                               # [B, K], sums to 1
 
     log_p = F.log_softmax(obs_logits, dim=-1)
     ce = -log_p.gather(-1, labels.view(-1, 1, 1).expand(-1, log_p.shape[1], 1)).squeeze(-1)
@@ -77,9 +77,9 @@ def elects_loss(logits: torch.Tensor, stop_logit: torch.Tensor, lengths: torch.T
 
 @torch.no_grad()
 def validate(model, split: SketchSplit, fractions, batch_size: int, amp: bool) -> dict:
-    """검증 loss와, 10%~100% 각 시점에서 예측했을 때의 정확도(정지 정책 없이).
+    """Validation loss, and the accuracy when predicting at each point from 10% to 100% (no stopping policy).
 
-    정지 head가 있는 모델이면 "정지 확률 ≥ 0.5에서 멈춤" 규칙의 정확도와 조기성도 함께 낸다.
+    For a model with a stop head, also reports the accuracy and earliness of the rule "stop when stop probability ≥ 0.5".
     """
     model.eval()
     loss_sum, n_points = 0.0, 0
@@ -96,7 +96,7 @@ def validate(model, split: SketchSplit, fractions, batch_size: int, amp: bool) -
         if stop_logit is not None:
             stop = stop_logit.float().gather(1, prefix_lengths(lengths, fractions) - 1) >= 0
             stop[:, -1] = True
-            stop_index = stop.float().argmax(1)  # 처음 멈추는 시점
+            stop_index = stop.float().argmax(1)  # first stopping point
             stop_correct += (preds.gather(1, stop_index.unsqueeze(1)).squeeze(1) == labels).sum().item()
             stop_fraction += frac[stop_index].sum().item()
     acc = (correct / len(split)).tolist()
@@ -134,30 +134,30 @@ def main() -> None:
     if args.alpha is not None:
         cfg["train"]["elects"]["alpha"] = args.alpha
     tc = cfg["train"]
-    elects = tc.get("elects")  # None이면 baseline (dense cross-entropy만)
+    elects = tc.get("elects")  # None means baseline (dense cross-entropy only)
     out = run_dir(cfg)
     log = Logger(out / "train.log")
     set_seed(cfg["seed"])
     device = torch.device("cuda")
 
-    # ---- 데이터: 전체를 GPU에 올린다 ----
+    # ---- Data: put all of it on the GPU ----
     cache = build_cache(cfg["data"])
     meta = load_meta(cache)
     train = load_split(cache, "train").to(device)
     valid = load_split(cache, "valid").to(device)
 
-    # ---- 모델, 옵티마이저, 스케줄 ----
+    # ---- Model, optimizer, schedule ----
     model = build_model(cfg["model"], n_classes=len(meta["classes"])).to(device)
     if args.init:
         init = torch.load(args.init, map_location=device, weights_only=True)["model"]
-        missing = model.load_state_dict(init, strict=False).missing_keys  # 정지 head는 새로 초기화
+        missing = model.load_state_dict(init, strict=False).missing_keys  # the stop head is newly initialized
         log(f"init: {args.init} 에서 가중치를 불러옴 (새로 초기화된 파라미터: {missing or '없음'})")
     optimizer = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc["weight_decay"])
     steps_per_epoch = len(train) // tc["batch_size"]
     total_steps = steps_per_epoch * tc["epochs"]
 
     def lr_scale(step: int) -> float:
-        """선형 warmup 후 cosine 감소."""
+        """Linear warmup followed by cosine decay."""
         if step < tc["warmup_steps"]:
             return (step + 1) / tc["warmup_steps"]
         progress = (step - tc["warmup_steps"]) / max(1, total_steps - tc["warmup_steps"])
@@ -218,7 +218,7 @@ def main() -> None:
         train_seconds = time.time() - t_epoch
         state["train_seconds"] += train_seconds
 
-        # ---- epoch 끝: 검증 + 체크포인트 ----
+        # ---- End of epoch: validation + checkpoint ----
         t_val = time.time()
         val = validate(model, valid, cfg["eval"]["fractions"], tc["eval_batch_size"], tc["amp"])
         state["val_seconds"] += time.time() - t_val

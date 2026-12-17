@@ -1,6 +1,6 @@
-# 저장된 출력으로 정지 점수·AGC·분석을 다시 계산할 때 (GPU 불필요).
-# PyTorch는 장치에 맞게 따로 설치: https://pytorch.org/get-started/locally/
-# 분류 모델 학습 환경은 scripts/setup_env.sh (Mamba), transformer/scripts/bootstrap_agc_kd.sh (Transformer)
+# Enough to recompute stop scores, AGC and the analysis from saved outputs (no GPU needed).
+# Install PyTorch separately for your device: https://pytorch.org/get-started/locally/
+# Training environments: scripts/setup_env.sh (Mamba), transformer/scripts/bootstrap_agc_kd.sh (Transformer)
 numpy>=1.26
 scipy>=1.13
 pandas>=2.0

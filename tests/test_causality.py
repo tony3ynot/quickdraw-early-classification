@@ -1,13 +1,13 @@
-"""모델이 미래의 점 정보를 쓰지 않는지(causality)와 스트리밍 추론이 정확한지 확인한다.
+"""Check that the model uses no information from future points (causality) and that streaming inference is exact.
 
-실행 (VM의 레포 루트에서):  python -m tests.test_causality
+Run (from the repo root on the VM):  python -m tests.test_causality
 
-세 가지를 검사한다.
-  1. 뒤쪽 점들을 바꿔도 앞쪽 위치의 출력은 변하지 않는다.
-  2. prefix만 넣어 추론한 결과가, 전체를 넣고 같은 위치를 읽은 결과와 같다.
-     (학습 중 검증은 이 성질에 기대어 전체 시퀀스를 한 번만 추론한다.)
-  3. 상태를 유지하며 점을 하나씩 넣은 결과(step)가 전체를 한 번에 넣은 결과(forward)와 같다.
-     (스트리밍 방식의 연산량을 보고할 수 있는 근거)
+Three checks:
+  1. Changing later points does not change the outputs at earlier positions.
+  2. Inference on a prefix alone gives the same result as feeding the whole sequence and reading the same position.
+     (Validation during training relies on this property to run inference on the full sequence only once.)
+  3. Feeding points one at a time while keeping the state (step) gives the same result as feeding everything at once (forward).
+     (This is what justifies reporting the compute of the streaming mode.)
 """
 import torch
 
@@ -23,14 +23,14 @@ def test_causality() -> None:
 
     cut = 25
     changed = x.clone()
-    changed[:, cut:] = torch.randn_like(changed[:, cut:])  # 25번째 점 이후를 전부 다른 값으로
+    changed[:, cut:] = torch.randn_like(changed[:, cut:])  # replace every point from the 25th on with different values
     diff_future = (model(changed)[:, :cut] - full[:, :cut]).abs().max().item()
-    assert diff_future < 1e-4, f"미래 점이 과거 출력에 영향을 준다: {diff_future}"
+    assert diff_future < 1e-4, f"future points change past outputs: {diff_future}"
 
     diff_prefix = (model(x[:, :cut], last_only=True) - full[:, cut - 1]).abs().max().item()
-    assert diff_prefix < 1e-4, f"prefix 추론과 전체 추론이 다르다: {diff_prefix}"
+    assert diff_prefix < 1e-4, f"prefix inference differs from full inference: {diff_prefix}"
 
-    print(f"causality OK (미래 변경 시 차이 {diff_future:.2e}, prefix 추론 차이 {diff_prefix:.2e})")
+    print(f"causality OK (change when future points vary {diff_future:.2e}, prefix vs. full {diff_prefix:.2e})")
 
 
 @torch.no_grad()
@@ -44,9 +44,9 @@ def test_streaming_matches_forward() -> None:
     stepped = torch.stack(
         [model.classify(model.step(x[:, t], state)) for t in range(x.shape[1])], dim=1)
     diff = (stepped - full).abs().max().item()
-    assert diff < 1e-3, f"스트리밍 추론과 전체 추론이 다르다: {diff}"
+    assert diff < 1e-3, f"streaming inference differs from full inference: {diff}"
 
-    print(f"streaming OK (step과 forward의 logits 차이 {diff:.2e})")
+    print(f"streaming OK (max logit difference between step and forward {diff:.2e})")
 
 
 if __name__ == "__main__":

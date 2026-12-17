@@ -1,53 +1,55 @@
 # Transformer (CE / KD)
 
-논문 3.2절(Transformer distillation and confidence), Table 2의 Transformer 행, Table 5의 Transformer 비용을 만든 코드다. 레포 루트의 `qd/`와 학습·평가 코드가 달라서 이 폴더 안에 별도의 `qd` 패키지로 둔다. **모든 명령은 이 폴더(`transformer/`)에서 실행한다.**
+Code behind Section 3.2 (Transformer distillation and confidence), the Transformer rows of Table 2 and the Transformer costs in Table 5. Its training and evaluation code differs from the root `qd/`, so it lives here as a separate `qd` package. **Run every command from this folder (`transformer/`).**
 
-## 구성
+## Contents
 
-| 경로 | 내용 |
+| Path | What it is |
 |---|---|
-| `qd/models/transformer.py` | 4-layer causal Transformer (d = 128, head 4, FFN 512, pre-LN, GELU, dropout 0.1, 796,436개). KV cache 추론 포함 |
-| `qd/study.py` | 2×2 통제 실험 전체: CE 학습 → teacher logits 캐시 → KD 학습 → AGC 보정 → test 평가 → 보고서 |
-| `qd/study_train.py` | CE와 KD 학습. KD loss는 식 (1): `CE + 0.5·T²·KL(teacher_full ‖ student_prefix)`, T = 2 |
-| `qd/study_evaluate.py` | 관찰 시점별 예측 수집, Fixed 0.9와 AGC 정책 평가, 재추론·KV cache 비용 측정 |
-| `qd/agc.py` | Conditional AGC (Ringel et al., Algorithm 1–2). 레포 루트 `qd/agc.py`가 이 구현을 그대로 가져다 쓴다 |
-| `configs/agc_kd_20cls.yaml` | 실험 설정 |
-| `models/baseline_best.pt`, `models/kd_best.pt` | 학습된 가중치 (CE epoch 30, KD epoch 27). GitHub에는 없고 제출 zip에만 있다 |
-| `load_transformer.py` | 가중치를 불러와 스케치 하나를 10개 관찰 시점에서 분류 |
-| `demo_stop.py`, `samples/` | 실제 test 스케치 2개로 시점별 예측과 Fixed 0.9 / AGC 정지 시점 보기 |
-| `export_train_logits.py` | 정지 점수 head 학습용 train 1,400,000개의 시점별 logits 저장 |
-| `scripts/verify_agc_reference.py` | 우리 AGC 구현을 원 논문 공개 구현과 대조 |
-| `tests/` | causal 여부, KV cache 일치, KD loss, AGC 단위 테스트 |
-| `AGC_KD_PROTOCOL.md` | 실험 조건(T0~T3), 데이터 분할, 학습 설정의 상세 기록 |
+| `qd/models/transformer.py` | 4-layer causal Transformer (d = 128, 4 heads, FFN 512, pre-LN, GELU, dropout 0.1, 796,436 parameters), with KV-cache inference |
+| `qd/study.py` | The whole 2×2 study: CE training → teacher-logit cache → KD training → AGC calibration → test evaluation → report |
+| `qd/study_train.py` | CE and KD training. KD loss is Eq. (1): `CE + 0.5·T²·KL(teacher_full ‖ student_prefix)`, T = 2 |
+| `qd/study_evaluate.py` | Per-checkpoint predictions, Fixed 0.9 and AGC policies, recompute vs. KV-cache cost |
+| `qd/agc.py` | Conditional AGC (Ringel et al., Algorithms 1-2). The root `qd/agc.py` uses this implementation unchanged |
+| `configs/agc_kd_20cls.yaml` | Study config |
+| `models/baseline_best.pt`, `models/kd_best.pt` | Trained weights (CE epoch 30, KD epoch 27). Only in the submission zip, not on GitHub |
+| `load_transformer.py` | Loads the weights and classifies one sketch at the 10 checkpoints |
+| `demo_stop.py`, `samples/` | Two real test sketches: prediction per checkpoint and where Fixed 0.9 / AGC stop |
+| `export_train_logits.py` | Saves per-checkpoint logits of all 1,400,000 train sketches for training the stop-score heads |
+| `scripts/verify_agc_reference.py` | Compares our AGC with the authors' public implementation |
+| `tests/` | Unit tests: causality, KV-cache equivalence, KD loss, AGC |
+| `AGC_KD_PROTOCOL.md` | Detailed record of the conditions (T0-T3), data partition and training setup |
 
-## 실행
+## Running
 
 ```bash
-# 1. 환경 (L4 GPU, Python 3.10, PyTorch 2.8.0+cu128)
+# 1. Environment (L4 GPU, Python 3.10, PyTorch 2.8.0+cu128)
 bash scripts/bootstrap_agc_kd.sh
 
-# 2. 테스트
+# 2. Tests
 python -m pytest tests -q
 
-# 3. 실험 전체 (학습 2회 + 평가, L4 1장에서 수 시간). tmux 없이 백그라운드로 돈다
+# 3. Full study (two training runs + evaluation, a few hours on one L4). Runs in the background without tmux
 bash scripts/launch_agc_kd.sh
-python scripts/study_status.py                     # 진행 상황
+python scripts/study_status.py                     # progress
 ```
 
-결과는 `~/runs/transformer4_agc_kd_v1/`에 저장된다. 논문에 쓴 결과는 레포 루트의 `results/transformer/`에 있다 (`stopping_results.csv`가 Table 2·5의 T0~T3).
+Results go to `~/runs/transformer4_agc_kd_v1/`. The results used in the paper are in `results/transformer/` at the repo root (`stopping_results.csv` holds T0-T3 for Tables 2 and 5).
 
-학습 없이 저장된 가중치만 확인하려면 (CPU 가능):
+To try the saved weights without training (CPU is fine):
 
 ```bash
 python load_transformer.py --smoke-test
 python load_transformer.py --checkpoint models/kd_best.pt --smoke-test
-python load_transformer.py --input sketch.npy      # stroke-3 [N,3] 스케치 하나의 시점별 예측
-python demo_stop.py samples/bicycle.npy samples/umbrella.npy   # 시점별 예측 + Fixed 0.9 / AGC 정지 시점
+python load_transformer.py --input sketch.npy      # predictions for one stroke-3 [N,3] sketch
+python demo_stop.py samples/bicycle.npy samples/umbrella.npy   # predictions + Fixed 0.9 / AGC stops
 python demo_stop.py samples/bicycle.npy --checkpoint models/kd_best.pt
 ```
 
-## 전처리 (레포 전체 공통)
+## Preprocessing (shared across the repo)
 
-- 입력은 Sketch-RNN npz의 stroke-3 `(Δx, Δy, pen_lift)`. Δx, Δy만 train 표준편차 50.841847462497554로 나눈다.
-- 클래스 순서는 `configs/agc_kd_20cls.yaml`의 `classes` 그대로 쓴다 (알파벳 순으로 바꾸지 않는다). 체크포인트에도 같은 순서가 저장돼 있다.
-- 관찰 시점 f에서 보는 점 개수는 `max(1, ceil(N·f − 1e-9))`.
+- Input is Sketch-RNN stroke-3 `(Δx, Δy, pen_lift)`. Only Δx and Δy are divided by the train standard deviation 50.841847462497554.
+- Class order is the `classes` list in `configs/agc_kd_20cls.yaml` as written (not sorted). Checkpoints store the same order.
+- At observation fraction f the model sees `max(1, ceil(N·f − 1e-9))` points.
+
+The source files under `qd/`, `tests/`, `scripts/` and `configs/` are hashed into each run's protocol record. Their comments were translated to English after the paper's runs, so the hashes stored in `results/transformer/` match the earlier Korean-comment versions in git history, not the current files.

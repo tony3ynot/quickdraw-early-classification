@@ -1,8 +1,8 @@
-# 정지 점수 실험 (B0~B4) 결과
+# Stop-score study (B0-B4) results
 
-논문 4~5절(Table 3, Table 4, Fig. 3~5)의 원본 수치. 분류 모델 7개마다 폴더 하나다.
+Raw numbers behind Sections 4-5 (Tables 3 and 4, Figs. 3-5). One folder per classifier.
 
-| 폴더 | 분류 모델 | 실행 코드 |
+| Folder | Classifier | Code |
 |---|---|---|
 | `transformer_baseline/` | Transformer CE | `qd/stop_scores.py` + `configs/stop_score_study_transformer.yaml` |
 | `transformer_kd/` | Transformer KD | `qd/stop_scores.py` + `configs/stop_score_study_transformer_kd.yaml` |
@@ -12,22 +12,22 @@
 | `gru_baseline/` | GRU CE | `gru/gru_stop_score_study/` (`configs/stop_score_gru_baseline.yaml`) |
 | `gru_ranking/` | GRU Ranking | `gru/gru_stop_score_study/` (`configs/stop_score_gru_ranking.yaml`) |
 
-각 폴더의 `results.json`에는 조건(B0~B4)과 seed(0, 1, 2)마다 AGC threshold, test 지표(Stopping Accuracy, Mean Earliness, Harmful Gap, 최대 누적 Harmful Gap), AUROC, bootstrap 구간이 들어 있다. `summary.md`는 같은 내용을 표로 정리한 것이다.
+Each `results.json` holds, for every condition (B0-B4) and seed (0, 1, 2), the AGC thresholds, test metrics (Stopping Accuracy, Mean Earliness, Harmful Gap, maximum accumulated Harmful Gap), AUROC and bootstrap intervals. `summary.md` is the same content as tables (in Korean).
 
-## 논문 수치로 모으기
+## Turning them into the paper's numbers
 
-Table 3(세 seed 평균 ± 표본 표준편차)과 Table 4, 5절 본문의 수치는 `analysis/analyze.py`가 이 폴더의 `results.json`과 GRU 원본 출력을 읽어 계산한다.
+Table 3 (mean ± sample standard deviation over three seeds), Table 4 and the numbers in Section 5 are computed by `analysis/analyze.py` from these `results.json` files and the raw GRU outputs.
 
 ```bash
 python analysis/analyze.py outputs/gru_calibration_raw.tar.gz --results results --out analysis/out
 ```
 
-`analysis/out/summary.csv`가 Table 3, `paired_means.csv`가 Table 4다. 논문은 AGC가 일부 시점을 정지 금지로 둔 seed도 빼지 않고 평균한다.
+`analysis/out/summary.csv` is Table 3 and `paired_means.csv` is Table 4. Seeds for which AGC blocked stopping at some checkpoints are kept in the averages.
 
-## 다시 실행하기
+## Rerunning
 
 ```bash
-# Transformer: transformer/ 폴더에서 head 학습용 train 예측 생성
+# Transformer: from transformer/, export train predictions for head training
 cd transformer
 python export_train_logits.py --output ~/runs/transformer_handoff/head_train_full --device cuda --batch-size 256
 python export_train_logits.py --checkpoint models/kd_best.pt --output ~/runs/transformer_handoff/head_train_full_kd --device cuda --batch-size 256
@@ -35,14 +35,14 @@ cd ..
 python -m qd.stop_scores --config configs/stop_score_study_transformer.yaml --save-raw
 python -m qd.stop_scores --config configs/stop_score_study_transformer_kd.yaml --save-raw
 
-# Mamba 3개: 예측 저장과 실험을 한 번에
+# The three Mamba models: saves predictions and runs the study
 bash scripts/run_stop_score_study_mamba.sh
 
-# GRU 2개: 시점별 logits 저장부터 B0~B4까지
+# The two GRUs: from per-checkpoint logits through B0-B4
 bash gru/gru_stop_score_study/scripts/run_study.sh --model both
 
-# 입력 특징에 미래 시점이 섞이지 않는지 확인
+# Check that no future observation leaks into the features
 python -m tests.test_stop_features
 ```
 
-`--save-raw`를 붙이면 `<out_dir>/<name>/raw/`에 스케치별 원본 출력(분류 모델 logits, head 출력, head 가중치, AGC 검정 기록)이 저장된다. 파일 구성은 그 안의 `README.txt`에 있다. 같은 seed로 다시 실행하면 위 수치가 그대로 나오는 것을 확인했다.
+With `--save-raw`, per-sketch raw outputs (classifier logits, head outputs, head weights, AGC test records) are written to `<out_dir>/<name>/raw/`; the `README.txt` there lists the files. Rerunning with the same seeds reproduces the numbers above.

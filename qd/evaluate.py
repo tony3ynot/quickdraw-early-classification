@@ -1,30 +1,31 @@
-"""조기 예측(early stopping) 평가.
+"""Early prediction (early stopping) evaluation.
 
-실행 (VM의 레포 루트에서, 가상환경 활성화 후):
-  python -m qd.evaluate --config configs/mamba_20cls.yaml              # test 전체
-  python -m qd.evaluate --config configs/mamba_20cls.yaml --limit 2000 # 빠른 확인
+Run (from the repo root on the VM, after activating the virtual environment):
+  python -m qd.evaluate --config configs/mamba_20cls.yaml              # full test set
+  python -m qd.evaluate --config configs/mamba_20cls.yaml --limit 2000 # quick check
 
-팀 공통 프로토콜
-  - 관찰 시점: 전체 점 개수의 10%, 20%, ..., 100% (qd.data.prefix_lengths)
-  - 정지 정책: 그 시점의 최대 클래스 확률이 threshold(0.90) 이상이면 예측 확정.
-               100%까지 넘지 못하면 100% 시점의 예측을 사용.
+Team-wide protocol
+  - Observation points: 10%, 20%, ..., 100% of the total number of points (qd.data.prefix_lengths)
+  - Stopping policy: commit to the prediction once the max class probability at that point is at or above
+                     the threshold (0.90). If it never gets there before 100%, use the prediction at 100%.
   - batch size 1
 
-연산량과 지연 시간을 세는 두 가지 방식 (둘 다 실제로 실행해서 기록한다)
-  streaming : 상태를 유지하면서 새로 들어온 점만 처리한다. 이미 본 점은 다시 계산하지 않는다.
-              Mamba/GRU처럼 순서대로 읽는 모델에서 가능하며, 예측은 recompute와 같다.
-              model.init_stream_state / step / classify 가 필요하다.
-  recompute : 관찰 시점마다 그때까지 본 prefix 전체를 처음부터 다시 추론한다.
-              어떤 모델에도 똑같이 적용할 수 있는 기준선. model(x, last_only=True)만 있으면 된다.
-두 방식은 같은 예측과 같은 정지 시점을 내고 비용만 다르다 (일치율을 결과에 기록한다).
-FLOPs는 streaming이 이 모델에 실제로 필요한 계산량이다. 지연 시간은 구현에 좌우된다:
-streaming은 점 하나마다 모델을 호출하고, recompute는 관찰 시점마다 한 번만 호출한다.
+Two ways of counting compute and latency (both are actually run and recorded)
+  streaming : keeps the state and processes only the newly arrived points. Points already seen are not recomputed.
+              Possible for models that read in order, such as Mamba/GRU; the predictions equal those of recompute.
+              Requires model.init_stream_state / step / classify.
+  recompute : at each observation point, re-runs inference from scratch on the whole prefix seen so far.
+              A baseline that applies equally to any model. Only model(x, last_only=True) is needed.
+Both modes give the same predictions and the same stop points and differ only in cost (the agreement rate is
+recorded in the results). The FLOPs of streaming are the compute this model actually needs. Latency depends on
+the implementation: streaming calls the model once per point, recompute only once per observation point.
 
-공통 가정
-  - FLOPs = 처리한 점 개수 × 점 하나당 FLOPs + 예측 횟수 × 분류 head FLOPs (qd/flops.py)
-  - 관찰 시점이 바뀌어도 본 점 개수가 그대로면(아주 짧은 스케치) 다시 예측하지 않는다.
-  - 지연 시간은 GPU에서 모델 계산 + softmax + 결과를 CPU로 가져오는 시간이다.
-    입력 정규화 같은 전처리는 포함하지 않는다.
+Common assumptions
+  - FLOPs = points processed × FLOPs per point + number of readouts × classification head FLOPs (qd/flops.py)
+  - If the number of seen points does not change between observation points (very short sketches), no new
+    prediction is made.
+  - Latency is the time for model compute + softmax + fetching the result to the CPU, on the GPU.
+    Preprocessing such as input normalization is not included.
 """
 from __future__ import annotations
 
@@ -46,10 +47,10 @@ MODE_LABEL = {"streaming": "상태 유지 (새 점만 처리)", "recompute": "�
 
 
 def fraction_predictions(logits: torch.Tensor, lengths: torch.Tensor, fractions) -> torch.Tensor:
-    """매 시점 logits [B, L, C] → 각 관찰 비율 시점의 예측 클래스 [B, K].
+    """Per-step logits [B, L, C] → predicted class at each observation fraction [B, K].
 
-    causal 모델에서는 앞 m개 점만 본 예측이 위치 m-1의 출력과 같으므로,
-    전체 시퀀스를 한 번 추론한 뒤 해당 위치만 골라내면 된다.
+    In a causal model, the prediction after seeing only the first m points equals the output at position m-1,
+    so it is enough to run inference once on the full sequence and pick out those positions.
     """
     last_index = prefix_lengths(lengths, fractions) - 1
     return logits.argmax(-1).gather(1, last_index)
@@ -57,7 +58,7 @@ def fraction_predictions(logits: torch.Tensor, lengths: torch.Tensor, fractions)
 
 @torch.inference_mode()
 def accuracy_by_fraction(model, split: SketchSplit, fractions, batch_size: int) -> list[float]:
-    """정지 정책 없이, 각 관찰 비율에서 예측했을 때의 정확도."""
+    """Accuracy when predicting at each observation fraction, without a stopping policy."""
     model.eval()
     correct = torch.zeros(len(fractions), device=split.points.device)
     for x, lengths, labels in split.batches(batch_size):
@@ -67,20 +68,20 @@ def accuracy_by_fraction(model, split: SketchSplit, fractions, batch_size: int) 
 
 
 # --------------------------------------------------------------------------- #
-# 스케치 한 장에 정지 정책을 실행하는 두 가지 방식
-#   입력: x [1, 점 개수, 3], n_obs [K] 시점별 관찰 점 개수
-#   출력: (정지 시점 index, 예측, 확률, 누적 지연(초), 처리한 점 개수, 예측 횟수)
+# Two ways of running a stopping policy on a single sketch
+#   Input: x [1, number of points, 3], n_obs [K] number of observed points at each observation point
+#   Output: (stop index, prediction, probability, cumulative latency (s), points processed, number of readouts)
 # --------------------------------------------------------------------------- #
 def _read_top(logits: torch.Tensor) -> tuple[float, int]:
-    """logits [1, C] → (최대 확률, 그 클래스). .item()이 GPU 계산이 끝나기를 기다린다."""
+    """logits [1, C] → (max probability, its class). .item() waits for the GPU computation to finish."""
     top = logits.softmax(-1).max(-1)
     return top.values.item(), top.indices.item()
 
 
-# ---- 정지 정책: (시점 index, feature, 클래스 확률, 정지 logit) → 멈출지 여부 [1] bool 텐서 ----
+# ---- Stopping policies: (time index, feature, class probabilities, stop logit) → whether to stop, [1] bool tensor ----
 class FixedThresholdPolicy:
-    """팀 공통 baseline 규칙: 최대 클래스 확률이 threshold 이상이면 정지."""
-    time_dependent = False  # 같은 입력이면 어느 시점이든 같은 결정
+    """Team-wide baseline rule: stop when the max class probability is at or above the threshold."""
+    time_dependent = False  # same input gives the same decision at any time point
     flops = 0
 
     def __init__(self, threshold: float):
@@ -92,9 +93,9 @@ class FixedThresholdPolicy:
 
 
 class StopHeadPolicy:
-    """ELECTS: 모델의 정지 head가 낸 정지 확률이 기준 이상이면 정지."""
+    """ELECTS: stop when the stop probability from the model's stop head is at or above the cutoff."""
     time_dependent = False
-    flops = 0  # 정지 head 비용은 qd/flops.py의 head_flops에 이미 포함된다
+    flops = 0  # the stop head cost is already included in head_flops in qd/flops.py
 
     def __init__(self, stop_prob: float):
         self.logit = math.log(stop_prob / (1 - stop_prob))
@@ -105,8 +106,8 @@ class StopHeadPolicy:
 
 
 class DOSPolicy:
-    """Deep Optimal Stopping: 관찰 시점마다 따로 학습된 정지 신경망 (qd/optimal_stopping.py)."""
-    time_dependent = True  # 시점마다 다른 신경망을 쓴다
+    """Deep Optimal Stopping: a separately trained stopping network for each observation point (qd/optimal_stopping.py)."""
+    time_dependent = True  # uses a different network at each time point
 
     def __init__(self, path, device):
         from qd.optimal_stopping import StopNet
@@ -121,16 +122,16 @@ class DOSPolicy:
         self.label = f"Deep Optimal Stopping (cost {saved['cost']}, 입력 {self.kind})"
 
     def __call__(self, k, feature, probs, stop_logit):
-        if k >= len(self.nets):  # 마지막 시점은 강제 정지
+        if k >= len(self.nets):  # forced stop at the last time point
             return torch.ones(1, dtype=torch.bool, device=probs.device)
-        parts = [probs, probs.sort(dim=-1, descending=True).values]  # qd.optimal_stopping.build_states와 같은 입력
+        parts = [probs, probs.sort(dim=-1, descending=True).values]  # same input as qd.optimal_stopping.build_states
         if self.kind == "feature+probs":
             parts.insert(0, feature)
         return self.nets[k](torch.cat(parts, dim=-1)) >= 0
 
 
 def _decide(policy, k: int, readout) -> tuple[float, int, bool]:
-    """모델 출력 → (최대 확률, 예측 클래스, 멈출지). GPU에서 값을 한 번에 가져온다."""
+    """Model output → (max probability, predicted class, whether to stop). Fetches the values from the GPU in one transfer."""
     feature, logits, stop_logit = readout
     probs = logits.softmax(-1)
     top = probs.max(-1)
@@ -140,7 +141,7 @@ def _decide(policy, k: int, readout) -> tuple[float, int, bool]:
 
 
 def _run_recompute(model, x, n_obs, policy, state=None):
-    """관찰 시점마다 앞 m개 점을 처음부터 다시 추론한다."""
+    """At each observation point, re-runs inference from scratch on the first m points."""
     seen, readout, conf, pred, stop = 0, None, 0.0, -1, False
     latency, points_processed, n_readouts, n_decisions = 0.0, 0, 0, 0
     for k, m in enumerate(n_obs):
@@ -149,7 +150,7 @@ def _run_recompute(model, x, n_obs, policy, state=None):
         if new_points or policy.time_dependent:
             torch.cuda.synchronize()
             t0 = time.perf_counter()
-            if new_points:  # 새 점이 들어왔을 때만 모델을 다시 돌린다
+            if new_points:  # re-run the model only when new points have arrived
                 readout = model.readout(model.encode(x[:, :m], last_only=True))
                 points_processed += m
                 n_readouts += 1
@@ -163,8 +164,8 @@ def _run_recompute(model, x, n_obs, policy, state=None):
 
 
 def _run_streaming(model, x, n_obs, policy, state):
-    """상태를 유지하면서, 직전 관찰 시점 이후에 새로 들어온 점만 하나씩 처리한다."""
-    for conv_state, ssm_state in state:  # 새 스케치이므로 상태를 비운다
+    """Keeps the state and processes, one at a time, only the points that arrived since the previous observation point."""
+    for conv_state, ssm_state in state:  # new sketch, so clear the state
         conv_state.zero_()
         ssm_state.zero_()
     seen, readout, conf, pred, stop = 0, None, 0.0, -1, False
@@ -176,7 +177,7 @@ def _run_streaming(model, x, n_obs, policy, state):
             torch.cuda.synchronize()
             t0 = time.perf_counter()
             if new_points:
-                for t in range(seen, m):  # 새 점들만
+                for t in range(seen, m):  # new points only
                     hidden = model.step(x[:, t], state)
                 readout = model.readout(hidden)
                 n_readouts += 1
@@ -195,7 +196,7 @@ RUNNERS = {"recompute": _run_recompute, "streaming": _run_streaming}
 @torch.inference_mode()
 def early_stopping_eval(model, split: SketchSplit, indices: torch.Tensor, fractions,
                         policy, warmup_iters: int, mode: str) -> dict:
-    """batch size 1로 정지 정책을 실제로 실행하면서 스케치별 기록을 남긴다."""
+    """Actually runs the stopping policy with batch size 1 and keeps a per-sketch record."""
     model.eval()
     device = split.points.device
     n_obs = prefix_lengths(split.lengths, fractions).cpu().numpy()  # [N, K]
@@ -203,22 +204,22 @@ def early_stopping_eval(model, split: SketchSplit, indices: torch.Tensor, fracti
     state = model.init_stream_state(batch_size=1) if mode == "streaming" else None
 
     def sketch(i: int) -> torch.Tensor:
-        return split.batch(torch.tensor([i], device=device))[0]  # [1, 점 개수, 3]
+        return split.batch(torch.tensor([i], device=device))[0]  # [1, number of points, 3]
 
-    # GPU 예열: 처음 몇 번은 느리므로 측정에서 뺀다.
+    # GPU warm-up: the first few runs are slow, so they are excluded from the measurement.
     for i in indices[:warmup_iters].tolist():
         run(model, sketch(i), n_obs[i], policy, state)
 
     n = len(indices)
     rec = {
-        "stop_index": np.zeros(n, dtype=np.int64),        # 몇 번째 관찰 시점에서 멈췄는지
+        "stop_index": np.zeros(n, dtype=np.int64),        # index of the observation point where it stopped
         "pred": np.zeros(n, dtype=np.int64),
         "confidence": np.zeros(n, dtype=np.float64),
-        "latency": np.zeros(n, dtype=np.float64),          # 정지까지 누적 추론 시간(초)
-        "points_processed": np.zeros(n, dtype=np.int64),   # 정지까지 모델이 계산한 점 개수
-        "n_readouts": np.zeros(n, dtype=np.int64),         # 정지까지 모델 예측을 읽은 횟수
-        "n_decisions": np.zeros(n, dtype=np.int64),        # 정지까지 정지 정책을 실행한 횟수
-        "stopped_by_policy": np.zeros(n, dtype=bool),      # 강제 정지가 아니라 정책이 멈췄는지
+        "latency": np.zeros(n, dtype=np.float64),          # cumulative inference time until stopping (s)
+        "points_processed": np.zeros(n, dtype=np.int64),   # number of points the model computed until stopping
+        "n_readouts": np.zeros(n, dtype=np.int64),         # number of model readouts until stopping
+        "n_decisions": np.zeros(n, dtype=np.int64),        # number of stopping-policy calls until stopping
+        "stopped_by_policy": np.zeros(n, dtype=bool),      # whether the policy stopped it (rather than the forced stop)
     }
     for row, i in enumerate(indices.tolist()):
         (rec["stop_index"][row], rec["pred"][row], rec["confidence"][row], rec["latency"][row],
@@ -229,11 +230,11 @@ def early_stopping_eval(model, split: SketchSplit, indices: torch.Tensor, fracti
 
 @torch.inference_mode()
 def single_pass_latency(model, split: SketchSplit, indices: torch.Tensor, warmup_iters: int) -> np.ndarray:
-    """참고용: 조기 정지 없이 완성된 스케치를 한 번만 추론하는 시간(초)."""
+    """For reference: time (s) to run inference once on the completed sketch, without early stopping."""
     model.eval()
     device = split.points.device
     out = np.zeros(len(indices))
-    for i in indices[:warmup_iters].tolist():  # 예열
+    for i in indices[:warmup_iters].tolist():  # warm-up
         _read_top(model(split.batch(torch.tensor([i], device=device))[0], last_only=True))
     for row, i in enumerate(indices.tolist()):
         x = split.batch(torch.tensor([i], device=device))[0]
@@ -246,7 +247,7 @@ def single_pass_latency(model, split: SketchSplit, indices: torch.Tensor, warmup
 
 def summarize(rec: dict, labels: np.ndarray, fractions, policy_flops: int,
               classes: list[str], per_token: int, head: int) -> dict:
-    """스케치별 기록 → 팀 공통 지표."""
+    """Per-sketch records → team-wide metrics."""
     fractions = np.asarray(fractions)
     correct = rec["pred"] == labels
     stop_fraction = fractions[rec["stop_index"]]
@@ -289,10 +290,10 @@ def summarize(rec: dict, labels: np.ndarray, fractions, policy_flops: int,
 
 
 def to_markdown(r: dict) -> str:
-    """결과 요약을 팀에 공유하기 좋은 markdown으로 만든다."""
+    """Formats the result summary as markdown for sharing with the team."""
     es, info, single = r["early_stopping"], r["info"], r["single_pass"]
     modes = list(es["modes"])
-    first = es["modes"][modes[0]]  # 정지 분포·클래스별 표에 쓴다 (두 방식의 결정은 같다)
+    first = es["modes"][modes[0]]  # used for the stop-distribution and per-class tables (both modes make the same decisions)
 
     def row(name: str, value) -> str:
         return f"| {name} | " + " | ".join(value(es["modes"][m]) for m in modes) + " |"
@@ -401,7 +402,7 @@ def main() -> None:
     split_name = args.split or ec["split"]
     device = torch.device("cuda")
 
-    # 모델과 데이터 설정은 학습 때 체크포인트에 저장해 둔 것을 그대로 쓴다.
+    # Model and data settings are taken as-is from the checkpoint saved at training time.
     ckpt = torch.load(args.checkpoint or out / "best.pt", map_location="cpu", weights_only=True)
     cache = build_cache(ckpt["config"]["data"])
     meta = load_meta(cache)
@@ -410,7 +411,7 @@ def main() -> None:
     model.load_state_dict(ckpt["model"])
     model.eval()
 
-    # 캐시는 클래스 순서대로 저장돼 있으므로, 일부만 평가할 때는 무작위로 뽑는다.
+    # The cache is stored in class order, so a subset to evaluate is sampled at random.
     indices = torch.arange(len(split))
     if args.limit and args.limit < len(split):
         rng = torch.Generator().manual_seed(cfg["seed"])
@@ -427,7 +428,7 @@ def main() -> None:
 
     curve = accuracy_by_fraction(model, split, ec["fractions"], cfg["train"]["eval_batch_size"])
 
-    # 정지 정책을 방식별로 실제 실행
+    # Actually run the stopping policy in each mode
     records, seconds = {}, {}
     for mode in ec["modes"]:
         t0 = time.time()
@@ -435,7 +436,7 @@ def main() -> None:
                                             policy, ec["warmup_iters"], mode)
         seconds[mode] = round(time.time() - t0, 1)
     agreement = None
-    if len(records) == 2:  # 두 방식이 같은 결정을 내리는지 (수치 오차로 아주 드물게 달라질 수 있다)
+    if len(records) == 2:  # whether both modes make the same decisions (they can very rarely differ due to numerical error)
         a, b = records.values()
         agreement = float(((a["stop_index"] == b["stop_index"]) & (a["pred"] == b["pred"])).mean())
     full_latency = single_pass_latency(model, split, indices, ec["warmup_iters"])
@@ -459,7 +460,7 @@ def main() -> None:
         "accuracy_by_fraction": curve,
         "flops_per_point": per_token,
         "head_flops": head,
-        "single_pass": {  # 조기 정지를 쓰지 않을 때: 완성된 스케치를 한 번 추론
+        "single_pass": {  # without early stopping: run inference once on the completed sketch
             "accuracy": curve[-1],
             "flops_mean": float(per_token * n_points.mean() + head),
             "latency_ms_mean": float(full_latency.mean() * 1e3),

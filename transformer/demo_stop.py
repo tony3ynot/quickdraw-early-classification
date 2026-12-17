@@ -1,9 +1,9 @@
-"""스케치 하나를 10개 관찰 시점에서 분류하고, Fixed 0.9와 AGC가 각각 어디서 멈추는지 보여준다.
+"""Classify one sketch at 10 observation points and show where Fixed 0.9 and AGC each stop.
 
   python demo_stop.py samples/bicycle.npy
   python demo_stop.py samples/*.npy --checkpoint models/kd_best.pt
 
-AGC threshold는 논문 Table 2에 쓴 B0 정책(Max Softmax, alpha 0.03)을 ../results/transformer/policies/에서 읽는다.
+The AGC thresholds are those of the B0 policy used in Table 2 of the paper (Max Softmax, alpha 0.03), read from ../results/transformer/policies/.
 """
 import argparse
 import json
@@ -17,14 +17,14 @@ POLICIES = ROOT.parent / "results" / "transformer" / "policies"
 
 
 def first_stop(confidence, thresholds):
-    """confidence가 threshold 이상인 첫 시점. threshold가 None인 시점은 건너뛰고, 끝까지 없으면 마지막 시점."""
+    """First step whose confidence is at or above threshold. Steps whose threshold is None are skipped; if there is none, the last step."""
     for k, (c, t) in enumerate(zip(confidence, thresholds)):
         if (t is not None and c >= t) or k == len(confidence) - 1:
             return k
 
 
 def main():
-    """스케치마다 10개 시점의 예측, confidence, AGC threshold와 두 정책의 정지 시점을 표로 출력한다."""
+    """For each sketch, print a table of the predictions, confidence and AGC threshold at the 10 steps, and where the two policies stop."""
     parser = argparse.ArgumentParser()
     parser.add_argument("sketches", nargs="+", type=Path, help="raw stroke-3 .npy [N,3]")
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "models/baseline_best.pt")

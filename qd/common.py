@@ -1,4 +1,4 @@
-"""설정 로딩, 시드 고정, 로그 등 공통 유틸."""
+"""Shared utilities: config loading, seeding, logging."""
 from __future__ import annotations
 
 import random
@@ -11,7 +11,7 @@ import yaml
 
 
 def load_config(path: str) -> dict:
-    """YAML 설정 파일을 읽고, `~`가 들어간 경로를 절대 경로로 바꾼다."""
+    """Read a YAML config file and expand paths containing `~` to absolute paths."""
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     for section, key in (("data", "raw_dir"), ("data", "cache_dir"), ("train", "out_dir")):
@@ -20,7 +20,7 @@ def load_config(path: str) -> dict:
 
 
 def run_dir(cfg: dict) -> Path:
-    """이 실험의 체크포인트·로그·결과가 저장되는 디렉터리."""
+    """Directory where this experiment's checkpoints, logs and results are saved."""
     return Path(cfg["train"]["out_dir"]) / cfg["run_name"]
 
 
@@ -36,7 +36,7 @@ def count_parameters(model: torch.nn.Module) -> int:
 
 
 class Logger:
-    """화면에 출력하면서 같은 내용을 파일에도 덧붙여 쓴다."""
+    """Print to the screen and also append the same text to a file."""
 
     def __init__(self, path: Path):
         self.path = path

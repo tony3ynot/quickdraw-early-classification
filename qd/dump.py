@@ -1,16 +1,16 @@
-"""학습된 모델의 "관찰 시점별 출력"을 파일로 저장한다.
+"""Save a trained model's "outputs at each observation point" to a file.
 
-정지 정책(고정 threshold, Deep Optimal Stopping, AGC 등)은 분류 모델을 다시 돌리지 않고
-이 파일만으로 학습·평가할 수 있다. 스케치마다 10개 관찰 시점(10%~100%)에서
-  feature [K, d_model], 클래스 logits [K, C], (있으면) 정지 logit [K]
-을 저장한다. causal 모델이라 전체 시퀀스를 한 번 추론하고 해당 위치만 골라내면 된다.
+Stopping policies (fixed threshold, Deep Optimal Stopping, AGC, etc.) can be trained and evaluated from
+this file alone, without rerunning the classifier. For each sketch it stores, at 10 observation points (10%~100%),
+  feature [K, d_model], class logits [K, C], and (if present) stop logit [K].
+The model is causal, so it is enough to run inference once on the full sequence and pick out those positions.
 
-실행 (VM의 레포 루트에서):
+Run (from the repo root on the VM):
   python -m qd.dump --config configs/mamba_20cls.yaml                       # valid, test
   python -m qd.dump --config configs/mamba_20cls.yaml --splits train --limit 200000
-  python -m qd.dump --config configs/mamba_20cls.yaml --splits train --logits-only   # train 전체, logits만
+  python -m qd.dump --config configs/mamba_20cls.yaml --splits train --logits-only   # all of train, logits only
 
-출력: ~/runs/<run_name>/obs_<split>.npz  (--logits-only 이면 obs_<split>_logits.npz)
+Output: ~/runs/<run_name>/obs_<split>.npz  (obs_<split>_logits.npz with --logits-only)
 """
 from __future__ import annotations
 
@@ -28,13 +28,13 @@ from qd.model import build_model
 
 @dataclass
 class Observations:
-    """한 분할의 관찰 시점별 출력. N = 스케치 수, K = 관찰 시점 수."""
+    """Per-observation-point outputs of one split. N = number of sketches, K = number of observation points."""
 
     feature: np.ndarray     # float16 [N, K, d_model]
     logits: np.ndarray      # float32 [N, K, C]
-    stop_logit: np.ndarray  # float32 [N, K] (정지 head가 없는 모델이면 길이 0)
+    stop_logit: np.ndarray  # float32 [N, K] (length 0 for a model without a stop head)
     labels: np.ndarray      # int64 [N]
-    n_obs: np.ndarray       # int64 [N, K] 각 시점에 관찰한 점 개수
+    n_obs: np.ndarray       # int64 [N, K] number of points observed at each step
     fractions: np.ndarray   # float64 [K]
 
     @property
@@ -63,7 +63,7 @@ def collect(model, split: SketchSplit, fractions, batch_size: int,
     model.eval()
     device = split.points.device
     order = torch.arange(len(split))
-    if limit and limit < len(split):  # 캐시가 클래스 순서라서 무작위로 뽑는다
+    if limit and limit < len(split):  # the cache is ordered by class, so sample at random
         order = torch.randperm(len(split), generator=torch.Generator().manual_seed(seed))[:limit].sort().values
     feats, logits_all, stops, labels_all, n_obs_all = [], [], [], [], []
     for start in range(0, len(order), batch_size):
@@ -71,7 +71,7 @@ def collect(model, split: SketchSplit, fractions, batch_size: int,
         feature, logits, stop_logit = model.readout(model.encode(x))   # [B, L, ...]
         n_obs = prefix_lengths(lengths, fractions)                     # [B, K]
         pos = n_obs - 1
-        if not logits_only:  # feature는 크기가 커서(스케치당 10 × d_model) train 전체에서는 생략할 수 있다
+        if not logits_only:  # features are large (10 × d_model per sketch), so they can be skipped for the full train split
             feats.append(feature.gather(1, pos.unsqueeze(-1).expand(-1, -1, feature.shape[-1])).half().cpu())
         logits_all.append(logits.gather(1, pos.unsqueeze(-1).expand(-1, -1, logits.shape[-1])).float().cpu())
         if stop_logit is not None:

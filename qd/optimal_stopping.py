@@ -1,29 +1,31 @@
-"""Deep Optimal Stopping으로 정지 정책을 학습한다 (분류 모델은 고정).
+"""Learns a stopping policy with Deep Optimal Stopping (the classifier is frozen).
 
-원 논문: Becker, Cheridito, Jentzen, "Deep Optimal Stopping", JMLR 2019
-  https://www.jmlr.org/papers/v20/18-232.html  (옵션 행사 시점 결정 문제를 위한 방법)
+Original paper: Becker, Cheridito, Jentzen, "Deep Optimal Stopping", JMLR 2019
+  https://www.jmlr.org/papers/v20/18-232.html  (a method for the problem of when to exercise an option)
 
-아이디어
-  관찰 시점 n = 0..K-1 마다 "멈춤(1)/계속(0)"을 내는 작은 신경망 f_n을 둔다.
-  마지막 시점은 무조건 멈춘다(f_{K-1} = 1). 그 앞 시점들은 뒤에서부터 차례로 학습한다:
-    시점 n의 신경망은  r_n · F + G_{n+1} · (1 − F)  의 평균을 최대화한다.
-      r_n     : 지금 멈출 때의 보상
-      G_{n+1} : 계속 가서, 이미 학습된 뒤 시점의 규칙을 따랐을 때 실제로 얻는 보상
-      F       : 신경망의 출력(0~1). 추론 때는 F ≥ 0.5 이면 멈춘다.
-  즉 "지금의 확신도"만 보는 고정 threshold와 달리, 기다렸을 때 얻을 것과 비교해서 결정한다.
+Idea
+  For each observation point n = 0..K-1 there is a small network f_n that outputs "stop (1) / continue (0)".
+  The last point always stops (f_{K-1} = 1). The earlier points are trained one by one, going backwards:
+    the network at point n maximizes the mean of  r_n · F + G_{n+1} · (1 − F).
+      r_n     : reward for stopping now
+      G_{n+1} : reward actually obtained by continuing and following the already-trained rules of later points
+      F       : network output (0~1). At inference, stop if F ≥ 0.5.
+  So unlike a fixed threshold, which looks only at "current confidence", it decides by comparing with what
+  waiting would gain.
 
-이 프로젝트에 맞춘 부분 (원 논문과 다른 점)
-  - 보상 r_n = 1[시점 n의 예측이 정답] − cost × (시점 n의 관찰 비율).
-    원 논문의 보상은 상태에서 바로 계산되는 값인데, 여기서는 정답 여부라서 학습 때만 알 수 있다.
-    신경망은 상태만 보고 결정하므로 추론 때 정답을 쓰지 않는다.
-  - 상태 = 분류 모델이 그 시점에 낸 출력(확률, 또는 feature + 확률). Mamba의 hidden state가
-    과거를 요약하므로 과거 전체를 따로 넣지 않는다.
-  - 원 논문은 시뮬레이션으로 경로를 무한히 만들지만 여기서는 데이터가 유한하다.
-    그래서 정책 학습용(A)과 설정 선택용(B) 데이터를 나누고, test는 최종 보고에만 쓴다.
+Adaptations to this project (differences from the original paper)
+  - Reward r_n = 1[prediction at point n is correct] − cost × (observed fraction at point n).
+    In the original paper the reward is computed directly from the state; here it is correctness, which is
+    known only during training. The network decides from the state alone, so the label is not used at inference.
+  - State = the classifier's output at that point (probabilities, or feature + probabilities). Mamba's hidden
+    state summarizes the past, so the full history is not fed in separately.
+  - The original paper generates unlimited paths by simulation, but here the data is finite.
+    So the data is split into a policy-training set (A) and a configuration-selection set (B), and test is used
+    only for the final report.
 
-실행 (VM의 레포 루트에서, qd.dump로 obs_*.npz를 만든 뒤):
+Run (from the repo root on the VM, after creating obs_*.npz with qd.dump):
   python -m qd.optimal_stopping --config configs/mamba_20cls.yaml
-출력: ~/runs/<run_name>/dos_results.json, dos.md, dos_policy.pt
+Output: ~/runs/<run_name>/dos_results.json, dos.md, dos_policy.pt
 """
 from __future__ import annotations
 
@@ -41,13 +43,13 @@ from qd.dump import Observations
 from qd.policies import (earliness_at_accuracy, expected_calibration_error, first_stop,
                          fixed_threshold, stopping_metrics)
 
-# 0.2~0.35 구간에서 정확도가 빠르게 변하므로 (0.9 고정 규칙과 겹치는 구간) 촘촘하게 둔다.
+# Accuracy changes quickly in the 0.2~0.35 range (where it overlaps the fixed 0.9 rule), so the grid is denser there.
 COSTS = [0.0, 0.02, 0.05, 0.08, 0.12, 0.16, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.35, 0.4, 0.5, 0.7]
 THRESHOLDS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.925, 0.95, 0.97, 0.98, 0.99, 0.995]
 
 
 def build_states(obs: Observations, kind: str, device) -> torch.Tensor:
-    """정지 신경망의 입력 [N, K, d]. 클래스 확률과, 크기순으로 정렬한 확률을 함께 준다."""
+    """Input to the stopping networks [N, K, d]: class probabilities together with the probabilities sorted in descending order."""
     probs = torch.from_numpy(obs.probs).float()
     parts = [probs, probs.sort(dim=-1, descending=True).values]
     if kind == "feature+probs":
@@ -56,13 +58,13 @@ def build_states(obs: Observations, kind: str, device) -> torch.Tensor:
 
 
 def build_rewards(obs: Observations, cost: float, device) -> torch.Tensor:
-    """보상 [N, K] = 정답 여부 − cost × 관찰 비율."""
+    """Reward [N, K] = correctness − cost × observed fraction."""
     correct = obs.logits.argmax(-1) == obs.labels[:, None]
     return torch.from_numpy(correct - cost * obs.fractions[None, :]).float().to(device)
 
 
 class StopNet(nn.Module):
-    """한 관찰 시점의 멈춤/계속 결정 신경망. 출력이 0 이상이면 멈춘다."""
+    """Stop/continue decision network for one observation point. Stops if the output is ≥ 0."""
 
     def __init__(self, d_in: int, hidden: int = 128):
         super().__init__()
@@ -77,12 +79,12 @@ class StopNet(nn.Module):
 def train_policy(states: torch.Tensor, rewards: torch.Tensor, hidden: int = 128, steps: int = 600,
                  batch_size: int = 2048, lr: float = 1e-3, weight_decay: float = 1e-4,
                  seed: int = 0) -> nn.ModuleList:
-    """마지막 시점부터 거꾸로 K-1개의 정지 신경망을 학습한다."""
+    """Trains the K-1 stopping networks backwards, starting from the last time point."""
     n, n_times, d_in = states.shape
     rng = torch.Generator(device=states.device).manual_seed(seed)
     torch.manual_seed(seed)
     nets = nn.ModuleList(StopNet(d_in, hidden) for _ in range(n_times - 1)).to(states.device)
-    future = rewards[:, -1].clone()  # G: 뒤 시점 규칙을 따랐을 때 얻는 보상. 마지막 시점은 강제 정지.
+    future = rewards[:, -1].clone()  # G: reward from following the rules of later points. Forced stop at the last point.
     for t in range(n_times - 2, -1, -1):
         net = nets[t]
         optimizer = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
@@ -93,7 +95,7 @@ def train_policy(states: torch.Tensor, rewards: torch.Tensor, hidden: int = 128,
             optimizer.zero_grad(set_to_none=True)
             (-expected_reward.mean()).backward()
             optimizer.step()
-        with torch.no_grad():  # 이 시점의 결정을 확정하고, 그에 따른 보상으로 G를 갱신
+        with torch.no_grad():  # fix this point's decisions and update G with the resulting rewards
             stop_now = net(states[:, t]) >= 0
             future = torch.where(stop_now, rewards[:, t], future)
     return nets
@@ -101,7 +103,7 @@ def train_policy(states: torch.Tensor, rewards: torch.Tensor, hidden: int = 128,
 
 @torch.no_grad()
 def apply_policy(nets: nn.ModuleList, states: torch.Tensor) -> np.ndarray:
-    """학습된 정책 → 정지 여부 행렬 [N, K] (마지막 시점은 항상 True)."""
+    """Trained policy → stop matrix [N, K] (always True at the last point)."""
     stop = torch.ones(states.shape[:2], dtype=torch.bool, device=states.device)
     for t, net in enumerate(nets):
         stop[:, t] = net(states[:, t]) >= 0
@@ -109,19 +111,19 @@ def apply_policy(nets: nn.ModuleList, states: torch.Tensor) -> np.ndarray:
 
 
 def evaluate_stops(stop: np.ndarray, obs: Observations) -> dict:
-    """정지 여부 행렬 [N, K] → 첫 True 시점에서 멈췄을 때의 지표."""
+    """Stop matrix [N, K] → metrics when stopping at the first True point."""
     return stopping_metrics(first_stop(stop), obs.logits.argmax(-1), obs.labels, obs.fractions, obs.n_obs)
 
 
 def threshold_curve(obs: Observations) -> list[dict]:
-    """max softmax 고정 threshold를 THRESHOLDS로 바꿔 가며 지표를 구한다 (DOS와 비교할 기준선)."""
+    """Metrics of the fixed max-softmax threshold for each value in THRESHOLDS (the baseline to compare DOS against)."""
     confidence = obs.probs.max(-1)
     return [{"threshold": thr, **evaluate_stops(fixed_threshold(confidence, thr), obs)}
             for thr in THRESHOLDS]
 
 
 def closest(curve: list[dict], target_accuracy: float) -> dict:
-    """threshold 곡선에서 정지 정확도가 목표와 가장 가까운 점."""
+    """The point on the threshold curve whose stopping accuracy is closest to the target."""
     return min(curve, key=lambda p: abs(p["stopping_accuracy"] - target_accuracy))
 
 
@@ -218,7 +220,7 @@ def main() -> None:
 
     valid = Observations.load(out / "obs_valid.npz")
     test = Observations.load(out / "obs_test.npz")
-    # valid는 클래스 순서로 저장돼 있으므로 섞어서 정책 학습용(A)과 설정 선택용(B)으로 나눈다.
+    # valid is stored in class order, so shuffle it before splitting into policy training (A) and configuration selection (B).
     order = np.random.default_rng(cfg["seed"]).permutation(len(valid.labels))
     select = valid.subset(np.sort(order[: args.select_size]))
     sources = {"valid": valid.subset(np.sort(order[args.select_size:]))}
@@ -230,7 +232,7 @@ def main() -> None:
     baseline_select = next(p for p in select_fixed if p["threshold"] == 0.9)
     baseline_test = next(p for p in test_fixed if p["threshold"] == 0.9)
 
-    # ---- 설정(학습 데이터 × 입력 종류)마다 cost를 바꿔 가며 정책 학습 ----
+    # ---- Train policies over a range of costs for each configuration (training data × input kind) ----
     configs, trained = [], {}
     for source, train_obs in sources.items():
         for kind in ("probs", "feature+probs"):
@@ -254,13 +256,13 @@ def main() -> None:
                   f"{configs[-1]['select_earliness_at_baseline_accuracy']}  ({time.time() - t0:.0f}s)")
             del s_train
 
-    # ---- 선택용 데이터로 설정과 cost를 고른다 (test는 보지 않는다) ----
+    # ---- Choose the configuration and cost on the selection data (test is not looked at) ----
     usable = [c for c in configs if c["select_earliness_at_baseline_accuracy"] is not None]
     best = min(usable, key=lambda c: c["select_earliness_at_baseline_accuracy"])
     matched_select = closest(best["select_curve"], baseline_select["stopping_accuracy"])
     cost_matched = matched_select["cost"]
     dos_test = next(p for p in best["test_curve"] if p["cost"] == cost_matched)
-    # 비교 대상: 선택용 데이터에서 DOS와 같은 정확도를 내도록 고른 고정 threshold
+    # Comparison: the fixed threshold chosen to match DOS's accuracy on the selection data
     tuned_threshold = closest(select_fixed, matched_select["stopping_accuracy"])["threshold"]
     tuned_fixed_test = next(p for p in test_fixed if p["threshold"] == tuned_threshold)
 
@@ -295,7 +297,7 @@ def main() -> None:
         json.dump(result, f, indent=2, ensure_ascii=False)
     markdown = to_markdown(result)
     Path(out / "dos.md").write_text(markdown, encoding="utf-8")
-    # batch size 1 비용 측정(qd.evaluate)에 쓸 수 있도록 고른 정책을 저장
+    # save the chosen policy so it can be used for the batch-size-1 cost measurement (qd.evaluate)
     nets = trained[(best["source"], best["kind"], cost_matched)]
     torch.save({"kind": best["kind"], "cost": cost_matched, "hidden": args.hidden,
                 "d_in": nets[0].net[0].in_features, "n_times": len(nets) + 1,
