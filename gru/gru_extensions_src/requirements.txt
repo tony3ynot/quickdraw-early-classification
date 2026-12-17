@@ -1,0 +1,5 @@
+# Reuse the already working ~/venvs/qd environment.
+torch>=2.8,<3
+numpy>=1.24
+PyYAML>=6
+# Optional PNG figures only: matplotlib>=3.8,<4

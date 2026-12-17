@@ -17,7 +17,7 @@ qd/                  공통 코드 + Mamba
   agc.py               Conditional AGC (transformer/qd/agc.py와 같은 구현)
   stop_scores.py       정지 점수 실험 B0~B4 (모든 분류 모델 공통)
 transformer/         Transformer CE / KD (별도 qd 패키지, 이 폴더 안에서 실행)
-gru/                 GRU CE / Ranking, ECEC
+gru/                 GRU CE / Ranking, ECEC, GRU의 B0~B4 (독립 프로젝트 3개, 각 폴더 안에서 실행)
 analysis/analyze.py  저장된 출력으로 논문 5~6절 수치 계산 (Table 3, 4, 5a)
 configs/             Mamba 학습 설정, 정지 점수 실험 설정 (7개 모델)
 data_splits/         valid 50,000개의 내부 분할 (head 선택 10k / screening 20k / calibration 20k)
@@ -33,13 +33,13 @@ results/             논문에 쓴 결과 원본 (작은 파일만)
 | 3.1 공통 벤치마크 (데이터, 관찰 시점) | `qd/data.py` (`build_cache`, `prefix_lengths`) | |
 | 3.2 Transformer KD, Table 2 Transformer 행 | `transformer/qd/study.py` | `results/transformer/stopping_results.csv` |
 | 3.3 Mamba ELECTS, DOS, fixed-weight, Table 2 Mamba 행, Fig. 1(c) | `qd/train.py`, `qd/optimal_stopping.py`, `qd/stop_report.py`, `configs/mamba_20cls*.yaml` | `results/mamba2_20cls*/`, `results/mamba_algorithms.md` |
-| 3.4 GRU ranking loss, ECEC, Table 2 GRU 행 | `gru/` | |
+| 3.4 GRU ranking loss, ECEC, Table 2 GRU 행 | `gru/gru_baseline/`, `gru/gru_extensions_src/` (`qd_exp/ranking_loss.py`, `qd_exp/ecec.py`) | |
 | 4 정지 점수 head, 식 (5)~(8) | `qd/stop_scores.py` (`targets`, `build_features`, `ScoreHead`) | |
 | 4.3 AGC | `qd/agc.py` | |
-| 5 Table 3, Fig. 3 | `qd/stop_scores.py` + `configs/stop_score_study_*.yaml` → `analysis/analyze.py` | `results/stop_score_study/` |
+| 5 Table 3, Fig. 3 | `qd/stop_scores.py` + `configs/stop_score_study_*.yaml` (GRU는 `gru/gru_stop_score_study/`) → `analysis/analyze.py` | `results/stop_score_study/` |
 | 5.5~5.6 Table 4, Fig. 4, Fig. 5 | `analysis/analyze.py` | |
 | 6 Table 5(a) | `analysis/analyze.py` | |
-| 6 Table 5(b) | Mamba `qd/evaluate.py`, Transformer `transformer/qd/study_evaluate.py`, GRU `gru/` | `results/mamba2_20cls/eval_test.md`, `results/transformer/stopping_results.csv` |
+| 6 Table 5(b) | Mamba `qd/evaluate.py`, Transformer `transformer/qd/study_evaluate.py`, GRU `gru/gru_extensions_src/qd_exp/online.py` | `results/mamba2_20cls/eval_test.md`, `results/transformer/stopping_results.csv` |
 
 ## 환경
 
@@ -48,6 +48,7 @@ results/             논문에 쓴 결과 원본 (작은 파일만)
 ```bash
 bash scripts/setup_env.sh                 # Mamba + 정지 점수 실험용 (~/venvs/qd)
 bash transformer/scripts/bootstrap_agc_kd.sh   # Transformer용 (~/venvs/qd-transformer)
+# GRU는 Mamba와 같은 ~/venvs/qd 환경을 쓴다 (gru/*/requirements.txt)
 ```
 
 저장된 출력으로 수치만 다시 계산할 때는 GPU가 필요 없다.
@@ -100,6 +101,12 @@ python -m qd.stop_report --config configs/mamba_20cls_fixedstop.yaml --reference
 
 # Transformer CE + KD, Fixed 0.9 / AGC (transformer/README.md 참고)
 cd transformer && bash scripts/launch_agc_kd.sh && cd ..
+
+# GRU CE, Ranking (λ = 6), ECEC, tuned fixed (gru/README.md 참고)
+bash gru/gru_baseline/scripts/run_baseline.sh configs/gru_20cls.yaml
+bash gru/gru_extensions_src/scripts/run_ecec.sh                 # CE GRU + ECEC, tuned fixed
+bash gru/gru_extensions_src/scripts/run_ranking.sh              # Ranking GRU 학습
+bash gru/gru_extensions_src/scripts/run_ranking_with_ecec.sh    # Ranking GRU + ECEC, tuned fixed
 ```
 
 Mamba 학습은 L4에서 30 epoch에 약 3시간 걸린다. 진행 상황은 `tail -f ~/runs/<run_name>/train.log`로 본다.
@@ -113,6 +120,7 @@ python -m tests.test_stop_features            # 입력 특징이 미래 시점�
 bash scripts/run_stop_score_study_mamba.sh    # Mamba 3개
 python -m qd.stop_scores --config configs/stop_score_study_transformer.yaml --save-raw
 python -m qd.stop_scores --config configs/stop_score_study_transformer_kd.yaml --save-raw
+bash gru/gru_stop_score_study/scripts/run_study.sh --model both   # GRU 2개 (logits 저장부터)
 ```
 
 Transformer의 head 학습용 train logits는 먼저 `transformer/export_train_logits.py`로 만든다 ([results/stop_score_study/README.md](results/stop_score_study/README.md)).
@@ -145,7 +153,7 @@ Earlier than B0: 26/28, also more accurate: 16
 | 파일 | 위치 |
 |---|---|
 | QuickDraw 원본과 전처리 캐시 | `python -m qd.data`가 내려받는다 |
-| 분류 모델 체크포인트 | Transformer 2개는 제출 zip의 `transformer/models/`. Mamba, GRU는 `~/runs/<run_name>/best.pt` |
+| 분류 모델 체크포인트 | Transformer 2개는 제출 zip의 `transformer/models/`. Mamba는 `~/runs/mamba2_20cls*/best.pt`, GRU는 `~/runs/gru2_20cls/best.pt`, `~/runs/gru2_20cls_rank_lam6/best.pt` |
 | 정지 점수 head 84개 | 제출 zip의 `checkpoints/stop_heads/` |
 | 시점별 logits, 스케치별 출력 | 각 실행이 `~/runs/`에 저장. 실험 당시 출력은 `stop_score_raw.zip`, `gru_calibration_raw.tar.gz` |
 

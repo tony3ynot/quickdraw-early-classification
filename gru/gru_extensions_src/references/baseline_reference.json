@@ -1,0 +1,417 @@
+{
+  "checkpoint_sha256": "dc15d0372dadb63cc4f17b7803ffc63e90263f2d92d6e671a13f427fcc159277",
+  "source": "User-provided completed GRU baseline run; reference only, never a policy-tuning target",
+  "n_params": 796180,
+  "epochs_done": 30,
+  "best_epoch": 18,
+  "train_hours": 3.2605289260827774,
+  "fractions": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+  ],
+  "accuracy_by_fraction": [
+    0.40184000000000003,
+    0.58116,
+    0.70298,
+    0.7892600000000001,
+    0.8416800000000001,
+    0.8812800000000001,
+    0.9089600000000001,
+    0.9296200000000001,
+    0.9409600000000001,
+    0.94498
+  ],
+  "early_stopping": {
+    "threshold": 0.9,
+    "n_sketches": 50000,
+    "decision_agreement": {
+      "recompute vs stream_chunk": 1.0
+    },
+    "modes": {
+      "recompute": {
+        "stopping_accuracy": 0.9227,
+        "mean_earliness": 0.5147740000000001,
+        "mean_actual_observed_fraction": 0.5232630265847192,
+        "cumulative_flops_mean": 83649583.6416,
+        "cumulative_latency_ms": {
+          "mean": 4.856895557073148,
+          "median": 3.855737000776571,
+          "p95": 12.248802000067368
+        },
+        "mean_points_processed": 106.2287,
+        "mean_readouts": 5.14668,
+        "stopped_by_threshold_rate": 0.90996,
+        "stop_distribution": [
+          {
+            "fraction": 0.1,
+            "share": 0.04406,
+            "accuracy": 0.9310031774852474
+          },
+          {
+            "fraction": 0.2,
+            "share": 0.13356,
+            "accuracy": 0.9315663372267146
+          },
+          {
+            "fraction": 0.3,
+            "share": 0.15402,
+            "accuracy": 0.9433839761069991
+          },
+          {
+            "fraction": 0.4,
+            "share": 0.14564,
+            "accuracy": 0.9490524581159022
+          },
+          {
+            "fraction": 0.5,
+            "share": 0.12086,
+            "accuracy": 0.9530034750951514
+          },
+          {
+            "fraction": 0.6,
+            "share": 0.10322,
+            "accuracy": 0.9560162759155203
+          },
+          {
+            "fraction": 0.7,
+            "share": 0.0839,
+            "accuracy": 0.9635280095351609
+          },
+          {
+            "fraction": 0.8,
+            "share": 0.06248,
+            "accuracy": 0.9670294494238156
+          },
+          {
+            "fraction": 0.9,
+            "share": 0.04142,
+            "accuracy": 0.9608884596813134
+          },
+          {
+            "fraction": 1.0,
+            "share": 0.11084,
+            "accuracy": 0.7111151208949837
+          }
+        ],
+        "per_class": [
+          {
+            "class": "cat",
+            "n": 2500,
+            "stopping_accuracy": 0.8728,
+            "mean_earliness": 0.549
+          },
+          {
+            "class": "dog",
+            "n": 2500,
+            "stopping_accuracy": 0.7748,
+            "mean_earliness": 0.6946
+          },
+          {
+            "class": "rabbit",
+            "n": 2500,
+            "stopping_accuracy": 0.9096,
+            "mean_earliness": 0.46307999999999994
+          },
+          {
+            "class": "elephant",
+            "n": 2500,
+            "stopping_accuracy": 0.8748,
+            "mean_earliness": 0.4963200000000001
+          },
+          {
+            "class": "fish",
+            "n": 2500,
+            "stopping_accuracy": 0.9708,
+            "mean_earliness": 0.5109600000000001
+          },
+          {
+            "class": "car",
+            "n": 2500,
+            "stopping_accuracy": 0.8948,
+            "mean_earliness": 0.49112000000000006
+          },
+          {
+            "class": "bus",
+            "n": 2500,
+            "stopping_accuracy": 0.8664,
+            "mean_earliness": 0.5955600000000001
+          },
+          {
+            "class": "bicycle",
+            "n": 2500,
+            "stopping_accuracy": 0.9844,
+            "mean_earliness": 0.49956000000000006
+          },
+          {
+            "class": "airplane",
+            "n": 2500,
+            "stopping_accuracy": 0.942,
+            "mean_earliness": 0.48735999999999996
+          },
+          {
+            "class": "train",
+            "n": 2500,
+            "stopping_accuracy": 0.9156,
+            "mean_earliness": 0.37943999999999994
+          },
+          {
+            "class": "chair",
+            "n": 2500,
+            "stopping_accuracy": 0.9432,
+            "mean_earliness": 0.5809200000000001
+          },
+          {
+            "class": "table",
+            "n": 2500,
+            "stopping_accuracy": 0.9252,
+            "mean_earliness": 0.66228
+          },
+          {
+            "class": "clock",
+            "n": 2500,
+            "stopping_accuracy": 0.9744,
+            "mean_earliness": 0.7386
+          },
+          {
+            "class": "cup",
+            "n": 2500,
+            "stopping_accuracy": 0.9588,
+            "mean_earliness": 0.522
+          },
+          {
+            "class": "umbrella",
+            "n": 2500,
+            "stopping_accuracy": 0.9456,
+            "mean_earliness": 0.47956000000000004
+          },
+          {
+            "class": "tree",
+            "n": 2500,
+            "stopping_accuracy": 0.9172,
+            "mean_earliness": 0.34156
+          },
+          {
+            "class": "flower",
+            "n": 2500,
+            "stopping_accuracy": 0.9424,
+            "mean_earliness": 0.37836
+          },
+          {
+            "class": "mushroom",
+            "n": 2500,
+            "stopping_accuracy": 0.8996,
+            "mean_earliness": 0.64808
+          },
+          {
+            "class": "cloud",
+            "n": 2500,
+            "stopping_accuracy": 0.9676,
+            "mean_earliness": 0.44587999999999994
+          },
+          {
+            "class": "mountain",
+            "n": 2500,
+            "stopping_accuracy": 0.974,
+            "mean_earliness": 0.33124
+          }
+        ]
+      },
+      "stream_chunk": {
+        "stopping_accuracy": 0.9227,
+        "mean_earliness": 0.5147740000000001,
+        "mean_actual_observed_fraction": 0.5232630265847192,
+        "cumulative_flops_mean": 22550095.2576,
+        "cumulative_latency_ms": {
+          "mean": 3.146120345600939,
+          "median": 2.811500999087002,
+          "p95": 6.410533696907804
+        },
+        "mean_points_processed": 28.61248,
+        "mean_readouts": 5.14668,
+        "stopped_by_threshold_rate": 0.90996,
+        "stop_distribution": [
+          {
+            "fraction": 0.1,
+            "share": 0.04406,
+            "accuracy": 0.9310031774852474
+          },
+          {
+            "fraction": 0.2,
+            "share": 0.13356,
+            "accuracy": 0.9315663372267146
+          },
+          {
+            "fraction": 0.3,
+            "share": 0.15402,
+            "accuracy": 0.9433839761069991
+          },
+          {
+            "fraction": 0.4,
+            "share": 0.14564,
+            "accuracy": 0.9490524581159022
+          },
+          {
+            "fraction": 0.5,
+            "share": 0.12086,
+            "accuracy": 0.9530034750951514
+          },
+          {
+            "fraction": 0.6,
+            "share": 0.10322,
+            "accuracy": 0.9560162759155203
+          },
+          {
+            "fraction": 0.7,
+            "share": 0.0839,
+            "accuracy": 0.9635280095351609
+          },
+          {
+            "fraction": 0.8,
+            "share": 0.06248,
+            "accuracy": 0.9670294494238156
+          },
+          {
+            "fraction": 0.9,
+            "share": 0.04142,
+            "accuracy": 0.9608884596813134
+          },
+          {
+            "fraction": 1.0,
+            "share": 0.11084,
+            "accuracy": 0.7111151208949837
+          }
+        ],
+        "per_class": [
+          {
+            "class": "cat",
+            "n": 2500,
+            "stopping_accuracy": 0.8728,
+            "mean_earliness": 0.549
+          },
+          {
+            "class": "dog",
+            "n": 2500,
+            "stopping_accuracy": 0.7748,
+            "mean_earliness": 0.6946
+          },
+          {
+            "class": "rabbit",
+            "n": 2500,
+            "stopping_accuracy": 0.9096,
+            "mean_earliness": 0.46307999999999994
+          },
+          {
+            "class": "elephant",
+            "n": 2500,
+            "stopping_accuracy": 0.8748,
+            "mean_earliness": 0.4963200000000001
+          },
+          {
+            "class": "fish",
+            "n": 2500,
+            "stopping_accuracy": 0.9708,
+            "mean_earliness": 0.5109600000000001
+          },
+          {
+            "class": "car",
+            "n": 2500,
+            "stopping_accuracy": 0.8948,
+            "mean_earliness": 0.49112000000000006
+          },
+          {
+            "class": "bus",
+            "n": 2500,
+            "stopping_accuracy": 0.8664,
+            "mean_earliness": 0.5955600000000001
+          },
+          {
+            "class": "bicycle",
+            "n": 2500,
+            "stopping_accuracy": 0.9844,
+            "mean_earliness": 0.49956000000000006
+          },
+          {
+            "class": "airplane",
+            "n": 2500,
+            "stopping_accuracy": 0.942,
+            "mean_earliness": 0.48735999999999996
+          },
+          {
+            "class": "train",
+            "n": 2500,
+            "stopping_accuracy": 0.9156,
+            "mean_earliness": 0.37943999999999994
+          },
+          {
+            "class": "chair",
+            "n": 2500,
+            "stopping_accuracy": 0.9432,
+            "mean_earliness": 0.5809200000000001
+          },
+          {
+            "class": "table",
+            "n": 2500,
+            "stopping_accuracy": 0.9252,
+            "mean_earliness": 0.66228
+          },
+          {
+            "class": "clock",
+            "n": 2500,
+            "stopping_accuracy": 0.9744,
+            "mean_earliness": 0.7386
+          },
+          {
+            "class": "cup",
+            "n": 2500,
+            "stopping_accuracy": 0.9588,
+            "mean_earliness": 0.522
+          },
+          {
+            "class": "umbrella",
+            "n": 2500,
+            "stopping_accuracy": 0.9456,
+            "mean_earliness": 0.47956000000000004
+          },
+          {
+            "class": "tree",
+            "n": 2500,
+            "stopping_accuracy": 0.9172,
+            "mean_earliness": 0.34156
+          },
+          {
+            "class": "flower",
+            "n": 2500,
+            "stopping_accuracy": 0.9424,
+            "mean_earliness": 0.37836
+          },
+          {
+            "class": "mushroom",
+            "n": 2500,
+            "stopping_accuracy": 0.8996,
+            "mean_earliness": 0.64808
+          },
+          {
+            "class": "cloud",
+            "n": 2500,
+            "stopping_accuracy": 0.9676,
+            "mean_earliness": 0.44587999999999994
+          },
+          {
+            "class": "mountain",
+            "n": 2500,
+            "stopping_accuracy": 0.974,
+            "mean_earliness": 0.33124
+          }
+        ]
+      }
+    }
+  }
+}

@@ -9,8 +9,8 @@
 | `mamba_baseline/` | Mamba CE | `qd/stop_scores.py` + `configs/stop_score_study_mamba_baseline.yaml` |
 | `mamba_elects/` | Mamba ELECTS | `qd/stop_scores.py` + `configs/stop_score_study_mamba_elects.yaml` |
 | `mamba_fixedweight/` | Mamba fixed-weight | `qd/stop_scores.py` + `configs/stop_score_study_mamba_fixedweight.yaml` |
-| `gru_baseline/` | GRU CE | GRU 어댑터 (`gru/` 참고) |
-| `gru_ranking/` | GRU Ranking | GRU 어댑터 (`gru/` 참고) |
+| `gru_baseline/` | GRU CE | `gru/gru_stop_score_study/` (`configs/stop_score_gru_baseline.yaml`) |
+| `gru_ranking/` | GRU Ranking | `gru/gru_stop_score_study/` (`configs/stop_score_gru_ranking.yaml`) |
 
 각 폴더의 `results.json`에는 조건(B0~B4)과 seed(0, 1, 2)마다 AGC threshold, test 지표(Stopping Accuracy, Mean Earliness, Harmful Gap, 최대 누적 Harmful Gap), AUROC, bootstrap 구간이 들어 있다. `summary.md`는 같은 내용을 표로 정리한 것이다.
 
@@ -37,6 +37,9 @@ python -m qd.stop_scores --config configs/stop_score_study_transformer_kd.yaml -
 
 # Mamba 3개: 예측 저장과 실험을 한 번에
 bash scripts/run_stop_score_study_mamba.sh
+
+# GRU 2개: 시점별 logits 저장부터 B0~B4까지
+bash gru/gru_stop_score_study/scripts/run_study.sh --model both
 
 # 입력 특징에 미래 시점이 섞이지 않는지 확인
 python -m tests.test_stop_features

@@ -1,0 +1,74 @@
+run_name: gru2_20cls_ecec
+seed: 0
+data:
+  raw_dir: ~/data/quickdraw/sketchrnn
+  cache_dir: ~/data/quickdraw/cache
+  max_len: 200
+  validate_official_counts: true
+  classes:
+  - cat
+  - dog
+  - rabbit
+  - elephant
+  - fish
+  - car
+  - bus
+  - bicycle
+  - airplane
+  - train
+  - chair
+  - table
+  - clock
+  - cup
+  - umbrella
+  - tree
+  - flower
+  - mushroom
+  - cloud
+  - mountain
+model:
+  d_model: 256
+  hidden_size: 256
+  n_layers: 2
+  dropout: 0.0
+train:
+  epochs: 30
+  batch_size: 512
+  lr: 0.001
+  weight_decay: 0.05
+  warmup_steps: 1000
+  grad_clip: 1.0
+  amp: true
+  eval_batch_size: 512
+  log_every: 200
+  out_dir: ~/runs
+  ranking_lambda: 6.0
+eval:
+  split: test
+  fractions:
+  - 0.1
+  - 0.2
+  - 0.3
+  - 0.4
+  - 0.5
+  - 0.6
+  - 0.7
+  - 0.8
+  - 0.9
+  - 1.0
+  threshold: 0.9
+  modes:
+  - recompute
+  - stream_chunk
+  warmup_iters: 100
+  cpu_threads: 2
+experiment:
+  output_dir: ~/runs/gru2_20cls_ecec
+  baseline_checkpoint: ~/runs/gru2_20cls/best.pt
+  alpha: 0.8
+  smoothing: 0.0
+  validation_prediction_batch_size: 512
+  ranking_lambdas:
+  - 1.0
+  - 3.0
+  - 6.0

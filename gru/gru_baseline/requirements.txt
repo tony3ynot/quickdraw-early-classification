@@ -1,0 +1,4 @@
+# The working Mamba venv already provides these. Do not reinstall that environment.
+torch>=2.8,<3
+numpy>=1.24
+PyYAML>=6

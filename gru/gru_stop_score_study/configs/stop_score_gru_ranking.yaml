@@ -1,0 +1,59 @@
+name: gru_ranking
+out_dir: ~/runs/gru_stop_score_study
+fractions:
+- 0.1
+- 0.2
+- 0.3
+- 0.4
+- 0.5
+- 0.6
+- 0.7
+- 0.8
+- 0.9
+- 1.0
+traces:
+  train:
+    format: npy_dir
+    path: ~/runs/gru_stop_score_study/predictions/ranking/train
+  valid:
+    format: npy_dir
+    path: ~/runs/gru_stop_score_study/predictions/ranking/valid
+  test:
+    format: npy_dir
+    path: ~/runs/gru_stop_score_study/predictions/ranking/test
+partitions: data_splits/validation_partitions.npz
+agc:
+  alpha: 0.03
+  delta: 0.01
+  grid_step: 0.001
+heads:
+  hidden: 128
+  epochs: 3
+  batch_size: 16384
+  lr: 0.001
+  weight_decay: 0.0001
+  eval_every: 200
+  seeds:
+  - 0
+  - 1
+  - 2
+bootstrap:
+  repeats: 2000
+  seed: 20261123
+adapter:
+  model_label: ranking
+  checkpoint: ~/runs/gru2_20cls_rank_lam6/best.pt
+  expected_sha256: b2dc83bbf3b062f70ebb4805ee0436dd78c33cdb8e039d2e9cfe3a560642dabd
+  backbone_config: configs/gru_backbone.yaml
+  extraction_batch_sizes:
+    train: 256
+    valid: 1
+    test: 1
+  shared_partition_sha256: 2d9d4622878f7a05317cdb8a36df64a57aa1cbe97cb9df9f2c7a102db5e7e271
+  official_counts:
+    train: 1400000
+    valid: 50000
+    test: 50000
+  expected_parameters: 796180
+  backbone_checkpoint_selection_reused_validation: true
+  previous_test_analysis: true
