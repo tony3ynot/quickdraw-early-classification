@@ -157,7 +157,7 @@ Earlier than B0: 26/28, also more accurate: 16
 | QuickDraw 원본과 전처리 캐시 | `python -m qd.data`가 내려받는다 |
 | Transformer 체크포인트 2개 | 제출 zip의 `transformer/models/` |
 | Mamba 체크포인트 3개 (CE, ELECTS, fixed-weight, 모두 epoch 28) | 제출 zip의 `checkpoints/mamba/<run_name>/best.pt`. 평가·출력 저장은 `--checkpoint`로 지정하거나 `~/runs/<run_name>/`에 복사한다. 예: `python -m qd.evaluate --config configs/mamba_20cls.yaml --checkpoint checkpoints/mamba/mamba2_20cls/best.pt` |
-| GRU 체크포인트 | `~/runs/gru2_20cls/best.pt`, `~/runs/gru2_20cls_rank_lam6/best.pt` (`gru/gru_stop_score_study/configs/`에 SHA-256 기록) |
+| GRU 체크포인트 2개 (CE epoch 18, Ranking epoch 22) | 제출 zip의 `checkpoints/gru/<run_name>/best.pt`. GRU 코드는 `~/runs/<run_name>/best.pt`를 읽으므로 그 위치에 복사한다. `gru/gru_stop_score_study/configs/`의 SHA-256과 일치한다 |
 | 정지 점수 head 84개 | 제출 zip의 `checkpoints/stop_heads/` |
 | 정지 점수 실험 원본 출력 (Transformer 2, Mamba 3) | 제출 zip의 `outputs/stop_score_raw/`. 분류 모델 logits, head 출력, AGC 검정 기록. 구성은 각 폴더의 `raw/README.txt` |
 | 정지 점수 실험 원본 출력 (GRU 2) | 제출 zip의 `outputs/gru_calibration_raw.tar.gz`. test·valid logits, 정책, 정지 기록 |
