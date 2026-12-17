@@ -1,0 +1,27 @@
+{
+  "splits": {
+    "valid": 50000,
+    "test": 50000
+  },
+  "fractions": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+  ],
+  "logits": "float32 [N,10,20], before softmax",
+  "confidence": "float32 [N,10]",
+  "predictions": "int64 [N,10]",
+  "labels": "int64 [N]",
+  "indices": "int64 [N], original cache row",
+  "lengths": "int64 [N]",
+  "observations": "int64 [N,10]",
+  "execution": "FP32, batch 1, recompute",
+  "train_logits": "Not included. Generate from official train with export_train_logits.py."
+}

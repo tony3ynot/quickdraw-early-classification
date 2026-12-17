@@ -1,0 +1,50 @@
+run_name: transformer4_agc_kd_v1
+seed: 0
+data:
+  raw_dir: ~/data/quickdraw/sketchrnn
+  cache_dir: ~/data/quickdraw/cache
+  max_len: 200
+  classes: [cat, dog, rabbit, elephant, fish, car, bus, bicycle, airplane, train, chair, table, clock, cup, umbrella, tree, flower, mushroom, cloud, mountain]
+model:
+  type: transformer
+  d_model: 128
+  n_layers: 4
+  n_heads: 4
+  dim_feedforward: 512
+  dropout: 0.1
+  max_len: 200
+train:
+  epochs: 30
+  batch_size: 512
+  lr: 1.0e-3
+  weight_decay: 0.05
+  warmup_steps: 1000
+  grad_clip: 1.0
+  amp: true
+  val_amp: false
+  eval_batch_size: 1
+  log_every: 100
+  checkpoint_every: 500
+  out_dir: ~/runs
+eval:
+  batch_size: 1
+  fractions: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  threshold: 0.9
+  modes: [recompute, cache]
+  warmup_iters: 100
+study:
+  partition_seed: 20261123
+  model_selection_size: 10000
+  screening_size: 20000
+  calibration_size: 20000
+  expected_train: 1400000
+  expected_valid: 50000
+  expected_test: 50000
+  kd_weight: 0.5
+  kd_temperature: 2.0
+  teacher_batch_size: 512
+  agc_alpha: 0.03
+  agc_delta_family: 0.05
+  agc_grid_step: 0.001
+  bootstrap_repeats: 2000
+  bootstrap_seed: 20261123

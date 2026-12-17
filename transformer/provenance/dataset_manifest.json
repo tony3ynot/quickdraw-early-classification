@@ -1,0 +1,38 @@
+{
+  "test_labels.npy": {
+    "sha256": "56e4843d52a0d30f71882bfdbec9d03ff6678128b5b729d9d4d29fd36de24e82",
+    "bytes": 100128
+  },
+  "test_lengths.npy": {
+    "sha256": "22657910e78c0e7c030ec683e8567831dad269e37c8f71e00b374573d0a68c00",
+    "bytes": 100128
+  },
+  "test_points.npy": {
+    "sha256": "3329d927c8b2ad97d6c756e64c540a1050c9143676ba40eac34e4706c26db7a5",
+    "bytes": 55200128
+  },
+  "train_labels.npy": {
+    "sha256": "636c55c014cc584378ac27888c83c67850c547e0464e9a133ed6fa481c436797",
+    "bytes": 2800128
+  },
+  "train_lengths.npy": {
+    "sha256": "c70d8eba9798d0e8c11ad77fe4b0603b1aeb041687ba517f46642266bbbdb00f",
+    "bytes": 2800128
+  },
+  "train_points.npy": {
+    "sha256": "456450dd26741c1fe77c6c87beb7ead9f4b7ed96f9cf7eb7f61f0e3164a2f14b",
+    "bytes": 1545600128
+  },
+  "valid_labels.npy": {
+    "sha256": "56e4843d52a0d30f71882bfdbec9d03ff6678128b5b729d9d4d29fd36de24e82",
+    "bytes": 100128
+  },
+  "valid_lengths.npy": {
+    "sha256": "a5199d520cd355bc00549a32a954114016701cb3d359624fc3f7d85ea88fe397",
+    "bytes": 100128
+  },
+  "valid_points.npy": {
+    "sha256": "a38b3034e8cab62c2f21e824cebe245d9c531d6ce098f2d15917742b3839f514",
+    "bytes": 55200128
+  }
+}

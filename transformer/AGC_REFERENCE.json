@@ -1,0 +1,9 @@
+{
+  "paper": "https://proceedings.mlr.press/v235/ringel24a.html",
+  "repository": "https://github.com/liranringel/etc",
+  "revision": "ac104b795b8cb5fb0684c5c1afe532569361fd47",
+  "conditional_calibration_py_sha256": "b8d764d538239966167a3136e65af8993a8a9d2a0d414526471845b59d1946c4",
+  "ltt_py_sha256": "02f5e24e227c7cc53e46715fd5f02f447c30483e82c233323e66d97297d3f08c",
+  "implementation": "Independent implementation of conditional Algorithms 1 and 2",
+  "verification": "60 random trials; screening and testing thresholds matched the pinned official implementation within 1e-7; rerun scripts/verify_agc_reference.py"
+}

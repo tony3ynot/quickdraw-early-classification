@@ -7,7 +7,7 @@ runs/
 *.pth
 *.ckpt
 
-# 수업 자료
+# 수업 자료, 논문 PDF
 *.pdf
 
 # Python
@@ -22,9 +22,14 @@ venv/
 .DS_Store
 Thumbs.db
 
-# 팀원에게 받은 자료 (모델, 예측 저장본) — 크기가 커서 올리지 않는다
+# 팀원에게 받은 원본 묶음과 실험 원본 출력 — 크기가 커서 올리지 않는다
 handoff/
+checkpoints/
 *.zip
+*.tar.gz
+
+# analysis/analyze.py 출력
+analysis/out*/
 
 # 예외: valid 내부 분할 인덱스 (작은 파일, 실험 재현에 필요)
 !data_splits/*.npz

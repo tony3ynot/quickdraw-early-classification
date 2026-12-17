@@ -1,0 +1,13 @@
+{
+  "format": "stroke3",
+  "scale": 50.841847462497554,
+  "subtract_mean": false,
+  "normalize_columns": [
+    0,
+    1
+  ],
+  "pen_column": 2,
+  "max_len": 200,
+  "observation_rule": "ceil(N*f - 1e-9), clamp 1..N",
+  "right_padding": 0
+}

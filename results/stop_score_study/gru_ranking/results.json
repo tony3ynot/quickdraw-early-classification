@@ -1,0 +1,2491 @@
+{
+  "name": "gru_ranking",
+  "config": {
+    "name": "gru_ranking",
+    "out_dir": "/home/yehwon0106/runs/gru_stop_score_study",
+    "fractions": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "traces": {
+      "train": {
+        "format": "npy_dir",
+        "path": "/home/yehwon0106/runs/gru_stop_score_study/predictions/ranking/train"
+      },
+      "valid": {
+        "format": "npy_dir",
+        "path": "/home/yehwon0106/runs/gru_stop_score_study/predictions/ranking/valid"
+      },
+      "test": {
+        "format": "npy_dir",
+        "path": "/home/yehwon0106/runs/gru_stop_score_study/predictions/ranking/test"
+      }
+    },
+    "partitions": "/home/yehwon0106/gru_stop_score_study/data_splits/validation_partitions.npz",
+    "agc": {
+      "alpha": 0.03,
+      "delta": 0.01,
+      "grid_step": 0.001
+    },
+    "heads": {
+      "hidden": 128,
+      "epochs": 3,
+      "batch_size": 16384,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "eval_every": 200,
+      "seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    "bootstrap": {
+      "repeats": 2000,
+      "seed": 20261123
+    },
+    "adapter": {
+      "model_label": "ranking",
+      "checkpoint": "/home/yehwon0106/runs/gru2_20cls_rank_lam6/best.pt",
+      "expected_sha256": "b2dc83bbf3b062f70ebb4805ee0436dd78c33cdb8e039d2e9cfe3a560642dabd",
+      "backbone_config": "/home/yehwon0106/gru_stop_score_study/configs/gru_backbone.yaml",
+      "extraction_batch_sizes": {
+        "train": 256,
+        "valid": 1,
+        "test": 1
+      },
+      "shared_partition_sha256": "2d9d4622878f7a05317cdb8a36df64a57aa1cbe97cb9df9f2c7a102db5e7e271",
+      "official_counts": {
+        "train": 1400000,
+        "valid": 50000,
+        "test": 50000
+      },
+      "expected_parameters": 796180,
+      "backbone_checkpoint_selection_reused_validation": true,
+      "previous_test_analysis": true
+    }
+  },
+  "fingerprint": "6e465efb3b80fd135db15fb9d5fd8bc27f4fcc8868e0c0a60293c7192f228144",
+  "protocol": {
+    "smoke": false,
+    "device": "cuda",
+    "precision": "FP32",
+    "tf32": false,
+    "all_seeds_included": true,
+    "test_used_for_selection": false,
+    "checkpoint_selection_reused_full_validation": true,
+    "test_previously_analyzed": true,
+    "formal_risk_guarantee": false,
+    "online_latency_measured_here": false,
+    "offline_cost_scope": "matrix MACs only, 1 MAC=1 FLOP; excludes feature generation, softmax, sorting, elementwise operations and threshold comparisons",
+    "delta_scope": "five conditions within one model/seed; not a simultaneous guarantee over all models and seeds",
+    "source_sha256": {
+      "qd/stop_scores.py": "431772ed0025bee01cedeaa3178b187d6f70c3a85f99bbc8c72c2db76480cffc",
+      "qd/agc.py": "e5edf5f1f99e94bc775b96b4f0ebbc6f9373f31b50e1913d99ec10a958a3f626",
+      "qd/policies.py": "b6f8774f01b9a878684452dc4811017a4f14cb3ed10fb4fc910f878ec54f3b53"
+    },
+    "partition_sha256": "2d9d4622878f7a05317cdb8a36df64a57aa1cbe97cb9df9f2c7a102db5e7e271",
+    "software": {
+      "torch": "2.8.0+cu128",
+      "cuda_runtime": "12.8",
+      "cudnn": 91002,
+      "device_name": "NVIDIA L4"
+    }
+  },
+  "n_train": 1400000,
+  "n": {
+    "select": 10000,
+    "screen": 20000,
+    "calib": 20000,
+    "test": 50000
+  },
+  "backbone_checkpoint_sha256": "b2dc83bbf3b062f70ebb4805ee0436dd78c33cdb8e039d2e9cfe3a560642dabd",
+  "conditions": {
+    "B0": {
+      "thresholds": [
+        null,
+        null,
+        null,
+        null,
+        0.914,
+        0.8320000000000001,
+        0.77,
+        0.708,
+        0.544,
+        0.0
+      ],
+      "candidate_thresholds": [
+        0.9420000000000001,
+        0.97,
+        0.9560000000000001,
+        0.931,
+        0.914,
+        0.8320000000000001,
+        0.77,
+        0.708,
+        0.544,
+        0.0
+      ],
+      "certification": {
+        "disabled_observation_indices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "retained_observation_indices": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "first_rejected_observation": 3,
+        "screened_candidates_rejected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "extra_disabled_vs_B0": [],
+        "final_observation_forced": true,
+        "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+      },
+      "test": {
+        "stopping_accuracy": 0.92554,
+        "mean_earliness": 0.5978739999999999,
+        "harmful_gap": 0.02402,
+        "max_accumulated_harmful_gap": 0.024555305663463506,
+        "accumulated_harmful_gap": [
+          null,
+          null,
+          null,
+          null,
+          0.018710862799505044,
+          0.022764628533859303,
+          0.02401500938086304,
+          0.023910228744065603,
+          0.024555305663463506,
+          0.02402
+        ],
+        "stop_share": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.53338,
+          0.1967,
+          0.12272,
+          0.074,
+          0.0514,
+          0.0218
+        ]
+      },
+      "auroc_correctness": 0.8710932214570866,
+      "auroc_not_harmful": 0.8911734421586377,
+      "cost_estimate": {
+        "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+        "classifier_readouts_mean": 5.9775,
+        "score_calls_mean": 0.0,
+        "latency_measured": false,
+        "excluded_operations": [
+          "feature generation including softmax, sorting, entropy and history summaries",
+          "bias",
+          "LayerNorm",
+          "nonlinearities",
+          "AGC threshold comparisons"
+        ],
+        "recompute": {
+          "model_flops_mean": 95049722.496,
+          "score_head_flops_mean": 0.0,
+          "cumulative_flops_mean": 95049722.496,
+          "points_mean": 120.70518
+        },
+        "stream_chunk": {
+          "model_flops_mean": 26616993.792,
+          "score_head_flops_mean": 0.0,
+          "cumulative_flops_mean": 26616993.792,
+          "points_mean": 33.77336
+        }
+      },
+      "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B0.npz",
+      "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B0.json"
+    },
+    "B1": {
+      "target": "correctness",
+      "history": false,
+      "n_features": 52,
+      "runs": [
+        {
+          "seed": 0,
+          "thresholds": [
+            null,
+            null,
+            0.9440000000000001,
+            0.936,
+            0.924,
+            0.914,
+            0.903,
+            0.793,
+            0.603,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.931,
+            0.9410000000000001,
+            0.9440000000000001,
+            0.936,
+            0.924,
+            0.914,
+            0.903,
+            0.793,
+            0.603,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1
+            ],
+            "retained_observation_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 1,
+            "screened_candidates_rejected": [
+              0,
+              1
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92252,
+            "mean_earliness": 0.5235879999999999,
+            "harmful_gap": 0.02772,
+            "max_accumulated_harmful_gap": 0.029524590597634858,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              0.02250994330202251,
+              0.026945230889387873,
+              0.029452279435880618,
+              0.029524590597634858,
+              0.028513430581126376,
+              0.028422497747651123,
+              0.02850092535471931,
+              0.02772
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.23634,
+              0.17338,
+              0.20008,
+              0.14618,
+              0.09134,
+              0.08504,
+              0.04024,
+              0.0274
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.32083573937416077,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.3470956087112427
+              },
+              {
+                "step": 400,
+                "select_bce": 0.3386000394821167
+              },
+              {
+                "step": 600,
+                "select_bce": 0.3324083387851715
+              },
+              {
+                "step": 800,
+                "select_bce": 0.3284819722175598
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.3261302709579468
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.3271763026714325
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.32251885533332825
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.3225877583026886
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.3230348229408264
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.32083573937416077
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.3214723467826843
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.32096564769744873
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.32138246297836304
+              }
+            ]
+          },
+          "auroc_correctness": 0.895604598792683,
+          "auroc_not_harmful": 0.9066153168913836,
+          "vs_B0": {
+            "accuracy_diff": -0.00302,
+            "accuracy_ci95": [
+              -0.0042604999999999995,
+              -0.0018
+            ],
+            "earliness_diff": -0.07428600000000002,
+            "earliness_ci95": [
+              -0.07534215,
+              -0.07327999999999998
+            ]
+          },
+          "seconds": 14.099375645999999,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B1_seed0.pt",
+          "head_sha256": "2888238fb3a074d7c41be48619f8a6b4bf2a287b2e8cbce083343ca0a97dbefd",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.23504,
+            "score_calls_mean": 5.23588,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 80114862.5408,
+              "score_head_flops_mean": 121304.86784,
+              "cumulative_flops_mean": 80236167.40864,
+              "points_mean": 101.73788
+            },
+            "stream_chunk": {
+              "model_flops_mean": 23367677.0048,
+              "score_head_flops_mean": 121304.86784,
+              "cumulative_flops_mean": 23488981.87264,
+              "points_mean": 29.6505
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B1_seed0.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B1_seed0.json"
+        },
+        {
+          "seed": 1,
+          "thresholds": [
+            null,
+            null,
+            null,
+            0.927,
+            0.93,
+            0.909,
+            0.905,
+            0.782,
+            0.626,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.924,
+            0.934,
+            0.9410000000000001,
+            0.927,
+            0.93,
+            0.909,
+            0.905,
+            0.782,
+            0.626,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1,
+              2
+            ],
+            "retained_observation_indices": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 2,
+            "screened_candidates_rejected": [
+              0,
+              1,
+              2
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92388,
+            "mean_earliness": 0.5456580000000002,
+            "harmful_gap": 0.02622,
+            "max_accumulated_harmful_gap": 0.027124490435873314,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              null,
+              0.022833199943505484,
+              0.026177312995403983,
+              0.027124490435873314,
+              0.026475180996545687,
+              0.026880800650100508,
+              0.026970868992758395,
+              0.02622
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.0,
+              0.42482,
+              0.1757,
+              0.16484,
+              0.07996,
+              0.08992,
+              0.03692,
+              0.02784
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.3192134201526642,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.3451806604862213
+              },
+              {
+                "step": 400,
+                "select_bce": 0.33575016260147095
+              },
+              {
+                "step": 600,
+                "select_bce": 0.3310587704181671
+              },
+              {
+                "step": 800,
+                "select_bce": 0.32659730315208435
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.32681503891944885
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.32135242223739624
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.3232555389404297
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.3208422064781189
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.32110461592674255
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.3192134201526642
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.3198728859424591
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.31949082016944885
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.31963804364204407
+              }
+            ]
+          },
+          "auroc_correctness": 0.8967201736898298,
+          "auroc_not_harmful": 0.9073762022279177,
+          "vs_B0": {
+            "accuracy_diff": -0.00166,
+            "accuracy_ci95": [
+              -0.00286,
+              -0.0005
+            ],
+            "earliness_diff": -0.05221599999999999,
+            "earliness_ci95": [
+              -0.05306799999999999,
+              -0.051391749999999986
+            ]
+          },
+          "seconds": 13.076287857999887,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B1_seed1.pt",
+          "head_sha256": "940a96660e5ca114816ca7c6167dc6de202091b079ccaf529e2c643243686502",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.45574,
+            "score_calls_mean": 5.45658,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 84959571.1488,
+              "score_head_flops_mean": 126418.04544,
+              "cumulative_flops_mean": 85085989.19424,
+              "points_mean": 107.8908
+            },
+            "stream_chunk": {
+              "model_flops_mean": 24569192.5248,
+              "score_head_flops_mean": 126418.04544,
+              "cumulative_flops_mean": 24695610.57024,
+              "points_mean": 31.17538
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B1_seed1.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B1_seed1.json"
+        },
+        {
+          "seed": 2,
+          "thresholds": [
+            null,
+            null,
+            null,
+            0.928,
+            0.933,
+            0.905,
+            0.89,
+            0.79,
+            0.604,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.931,
+            0.933,
+            0.9450000000000001,
+            0.928,
+            0.933,
+            0.905,
+            0.89,
+            0.79,
+            0.604,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1,
+              2
+            ],
+            "retained_observation_indices": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 2,
+            "screened_candidates_rejected": [
+              0,
+              1,
+              2
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92438,
+            "mean_earliness": 0.54633,
+            "harmful_gap": 0.02584,
+            "max_accumulated_harmful_gap": 0.02666701697230834,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              null,
+              0.023040391216438614,
+              0.025689561925365062,
+              0.02666701697230834,
+              0.026185620179571933,
+              0.02635985059889237,
+              0.02654121900614228,
+              0.02584
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.0,
+              0.42534,
+              0.16634,
+              0.16956,
+              0.0919,
+              0.07858,
+              0.04186,
+              0.02642
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.3202681243419647,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.34497523307800293
+              },
+              {
+                "step": 400,
+                "select_bce": 0.3368329703807831
+              },
+              {
+                "step": 600,
+                "select_bce": 0.3310580253601074
+              },
+              {
+                "step": 800,
+                "select_bce": 0.32766783237457275
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.326629638671875
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.3250427842140198
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.32416272163391113
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.321227103471756
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.32040154933929443
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.3212851881980896
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.3202681243419647
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.3208519518375397
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.32072436809539795
+              }
+            ]
+          },
+          "auroc_correctness": 0.8960321041951756,
+          "auroc_not_harmful": 0.9070570706891837,
+          "vs_B0": {
+            "accuracy_diff": -0.00116,
+            "accuracy_ci95": [
+              -0.0023,
+              -3.950000000000273e-05
+            ],
+            "earliness_diff": -0.051544,
+            "earliness_ci95": [
+              -0.052414149999999986,
+              -0.05075389999999999
+            ]
+          },
+          "seconds": 12.757923290999997,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B1_seed2.pt",
+          "head_sha256": "8bd7e338bf8c2b42e299536954eb1e83b7cc0ad7ce03fa152f89bb295f8cc34a",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.46244,
+            "score_calls_mean": 5.4633,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 85177502.4128,
+              "score_head_flops_mean": 126573.7344,
+              "cumulative_flops_mean": 85304076.1472,
+              "points_mean": 108.1676
+            },
+            "stream_chunk": {
+              "model_flops_mean": 24605422.2848,
+              "score_head_flops_mean": 126573.7344,
+              "cumulative_flops_mean": 24731996.0192,
+              "points_mean": 31.22136
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B1_seed2.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B1_seed2.json"
+        }
+      ]
+    },
+    "B2": {
+      "target": "correctness",
+      "history": true,
+      "n_features": 63,
+      "runs": [
+        {
+          "seed": 0,
+          "thresholds": [
+            null,
+            0.9390000000000001,
+            0.9440000000000001,
+            0.935,
+            0.9390000000000001,
+            0.918,
+            0.914,
+            0.84,
+            0.637,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.923,
+            0.9390000000000001,
+            0.9440000000000001,
+            0.935,
+            0.9390000000000001,
+            0.918,
+            0.914,
+            0.84,
+            0.637,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0
+            ],
+            "retained_observation_indices": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 0,
+            "screened_candidates_rejected": [
+              0
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.9221,
+            "mean_earliness": 0.50493,
+            "harmful_gap": 0.02782,
+            "max_accumulated_harmful_gap": 0.02929048304751931,
+            "accumulated_harmful_gap": [
+              null,
+              0.022111388196176227,
+              0.02718712029161604,
+              0.028651760610523498,
+              0.02929048304751931,
+              0.02905651479026384,
+              0.02882734236888627,
+              0.02836511436848705,
+              0.028655006901097995,
+              0.02782
+            ],
+            "stop_share": [
+              0.0,
+              0.1203,
+              0.14306,
+              0.18478,
+              0.16298,
+              0.15222,
+              0.08516,
+              0.07658,
+              0.04578,
+              0.02914
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.3154434263706207,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.34017816185951233
+              },
+              {
+                "step": 400,
+                "select_bce": 0.33310288190841675
+              },
+              {
+                "step": 600,
+                "select_bce": 0.3246474862098694
+              },
+              {
+                "step": 800,
+                "select_bce": 0.3235396146774292
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.32139039039611816
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.3212526738643646
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.3198171555995941
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.318134605884552
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.3187267780303955
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.31562790274620056
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.3157826364040375
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.3154434263706207
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.31592869758605957
+              }
+            ]
+          },
+          "auroc_correctness": 0.9003541773499761,
+          "auroc_not_harmful": 0.9098980412809191,
+          "vs_B0": {
+            "accuracy_diff": -0.00344,
+            "accuracy_ci95": [
+              -0.0047405,
+              -0.0021
+            ],
+            "earliness_diff": -0.09294399999999998,
+            "earliness_ci95": [
+              -0.0941463,
+              -0.09175159999999999
+            ]
+          },
+          "seconds": 13.082545049999908,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B2_seed0.pt",
+          "head_sha256": "1bbfcd4263b46fe423f624e7d090c293850b22f42f2ca7489fe31cc71829ad1a",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.04854,
+            "score_calls_mean": 5.0493,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 77303965.7728,
+              "score_head_flops_mean": 124091.5968,
+              "cumulative_flops_mean": 77428057.3696,
+              "points_mean": 98.16834
+            },
+            "stream_chunk": {
+              "model_flops_mean": 22487640.1408,
+              "score_head_flops_mean": 124091.5968,
+              "cumulative_flops_mean": 22611731.7376,
+              "points_mean": 28.53378
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B2_seed0.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B2_seed0.json"
+        },
+        {
+          "seed": 1,
+          "thresholds": [
+            null,
+            null,
+            0.9420000000000001,
+            0.927,
+            0.9420000000000001,
+            0.925,
+            0.909,
+            0.811,
+            0.618,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.932,
+            0.929,
+            0.9420000000000001,
+            0.927,
+            0.9420000000000001,
+            0.925,
+            0.909,
+            0.811,
+            0.618,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1
+            ],
+            "retained_observation_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 1,
+            "screened_candidates_rejected": [
+              0,
+              1
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92356,
+            "mean_earliness": 0.519932,
+            "harmful_gap": 0.02612,
+            "max_accumulated_harmful_gap": 0.026914075560013375,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              0.02065376483981135,
+              0.02642977105984266,
+              0.026914075560013375,
+              0.026743784988458783,
+              0.026466633642346613,
+              0.02639781594617253,
+              0.02687408687779081,
+              0.02612
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.24596,
+              0.20656,
+              0.14568,
+              0.15562,
+              0.09404,
+              0.08252,
+              0.04156,
+              0.02806
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.3156035840511322,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.3414151072502136
+              },
+              {
+                "step": 400,
+                "select_bce": 0.33302178978919983
+              },
+              {
+                "step": 600,
+                "select_bce": 0.32525166869163513
+              },
+              {
+                "step": 800,
+                "select_bce": 0.323060542345047
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.32257935404777527
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.31713253259658813
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.31984710693359375
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.31627506017684937
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.3181600272655487
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.3156035840511322
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.31656911969184875
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.315817266702652
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.3160933256149292
+              }
+            ]
+          },
+          "auroc_correctness": 0.8998892766430903,
+          "auroc_not_harmful": 0.9098021706445688,
+          "vs_B0": {
+            "accuracy_diff": -0.00198,
+            "accuracy_ci95": [
+              -0.0032805,
+              -0.0006595000000000027
+            ],
+            "earliness_diff": -0.07794199999999998,
+            "earliness_ci95": [
+              -0.0790141,
+              -0.07687594999999998
+            ]
+          },
+          "seconds": 13.24674982800002,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B2_seed1.pt",
+          "head_sha256": "828659d189d902672072aa2a1265bd4912518b0d9bd545d8024ad01d73a534af",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.19848,
+            "score_calls_mean": 5.19932,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 80068356.5056,
+              "score_head_flops_mean": 127778.48832,
+              "cumulative_flops_mean": 80196134.99392,
+              "points_mean": 101.67904
+            },
+            "stream_chunk": {
+              "model_flops_mean": 23312921.1136,
+              "score_head_flops_mean": 127778.48832,
+              "cumulative_flops_mean": 23440699.60192,
+              "points_mean": 29.58118
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B2_seed1.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B2_seed1.json"
+        },
+        {
+          "seed": 2,
+          "thresholds": [
+            null,
+            null,
+            0.9460000000000001,
+            0.932,
+            0.931,
+            0.912,
+            0.932,
+            0.812,
+            0.589,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.92,
+            0.9400000000000001,
+            0.9460000000000001,
+            0.932,
+            0.931,
+            0.912,
+            0.932,
+            0.812,
+            0.589,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1
+            ],
+            "retained_observation_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 1,
+            "screened_candidates_rejected": [
+              0,
+              1
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92346,
+            "mean_earliness": 0.518682,
+            "harmful_gap": 0.02644,
+            "max_accumulated_harmful_gap": 0.027591407915951525,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              0.02071892161757364,
+              0.025661877654287523,
+              0.027467755942234086,
+              0.027591407915951525,
+              0.026951984297955863,
+              0.026694486867861213,
+              0.0271485778827395,
+              0.02644
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.24036,
+              0.20232,
+              0.17914,
+              0.14726,
+              0.06648,
+              0.09422,
+              0.04412,
+              0.0261
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.31597810983657837,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.340944766998291
+              },
+              {
+                "step": 400,
+                "select_bce": 0.32944077253341675
+              },
+              {
+                "step": 600,
+                "select_bce": 0.3246817886829376
+              },
+              {
+                "step": 800,
+                "select_bce": 0.32305654883384705
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.32199010252952576
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.3186343014240265
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.318419486284256
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.31628894805908203
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.3171434700489044
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.31597810983657837
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.31603190302848816
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.3170053958892822
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.31663334369659424
+              }
+            ]
+          },
+          "auroc_correctness": 0.9001247606121546,
+          "auroc_not_harmful": 0.9095595410084102,
+          "vs_B0": {
+            "accuracy_diff": -0.00208,
+            "accuracy_ci95": [
+              -0.00338,
+              -0.0008
+            ],
+            "earliness_diff": -0.07919199999999998,
+            "earliness_ci95": [
+              -0.0802182,
+              -0.07814995
+            ]
+          },
+          "seconds": 13.078315171999975,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B2_seed2.pt",
+          "head_sha256": "dfc90fc5e2fad2c8c42d1a2faafc30943cdad659ded86099cf1eea56054f4bac",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.18604,
+            "score_calls_mean": 5.18682,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 79685965.5168,
+              "score_head_flops_mean": 127471.28832,
+              "cumulative_flops_mean": 79813436.80512,
+              "points_mean": 101.19336
+            },
+            "stream_chunk": {
+              "model_flops_mean": 23255533.5168,
+              "score_head_flops_mean": 127471.28832,
+              "cumulative_flops_mean": 23383004.80512,
+              "points_mean": 29.50836
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B2_seed2.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B2_seed2.json"
+        }
+      ]
+    },
+    "B3": {
+      "target": "harmful",
+      "history": false,
+      "n_features": 52,
+      "runs": [
+        {
+          "seed": 0,
+          "thresholds": [
+            null,
+            null,
+            null,
+            0.9490000000000001,
+            0.9440000000000001,
+            0.932,
+            0.9430000000000001,
+            0.919,
+            0.884,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.9500000000000001,
+            0.9420000000000001,
+            0.9520000000000001,
+            0.9490000000000001,
+            0.9440000000000001,
+            0.932,
+            0.9430000000000001,
+            0.919,
+            0.884,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1,
+              2
+            ],
+            "retained_observation_indices": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 2,
+            "screened_candidates_rejected": [
+              0,
+              1,
+              2
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92382,
+            "mean_earliness": 0.54439,
+            "harmful_gap": 0.02622,
+            "max_accumulated_harmful_gap": 0.02720045723786761,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              null,
+              0.020861900097943194,
+              0.025971899256542103,
+              0.02720045723786761,
+              0.026957337083919362,
+              0.02650426727280525,
+              0.026719113031427058,
+              0.02622
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.0,
+              0.4084,
+              0.20226,
+              0.15918,
+              0.08336,
+              0.07948,
+              0.04864,
+              0.01868
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.2537565231323242,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.2700347304344177
+              },
+              {
+                "step": 400,
+                "select_bce": 0.2631848454475403
+              },
+              {
+                "step": 600,
+                "select_bce": 0.2598205506801605
+              },
+              {
+                "step": 800,
+                "select_bce": 0.25816741585731506
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.25663843750953674
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.2556232213973999
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.25471022725105286
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.2544727921485901
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.25403058528900146
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.2538181245326996
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.2537986934185028
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.2537565231323242
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.2537665069103241
+              }
+            ]
+          },
+          "auroc_correctness": 0.8848892382423106,
+          "auroc_not_harmful": 0.9097514965587972,
+          "vs_B0": {
+            "accuracy_diff": -0.00172,
+            "accuracy_ci95": [
+              -0.00292,
+              -0.0006
+            ],
+            "earliness_diff": -0.05348399999999999,
+            "earliness_ci95": [
+              -0.05428029999999999,
+              -0.05271194999999999
+            ]
+          },
+          "seconds": 13.438393039999937,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B3_seed0.pt",
+          "head_sha256": "950f96cb3c195525e9b197aa95cd7f9e3b165f93d1dbe9d7f1d8b372352edf46",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.44306,
+            "score_calls_mean": 5.4439,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 83720988.7232,
+              "score_head_flops_mean": 126124.2752,
+              "cumulative_flops_mean": 83847112.9984,
+              "points_mean": 106.31748
+            },
+            "stream_chunk": {
+              "model_flops_mean": 24424235.5712,
+              "score_head_flops_mean": 126124.2752,
+              "cumulative_flops_mean": 24550359.8464,
+              "points_mean": 30.99132
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B3_seed0.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B3_seed0.json"
+        },
+        {
+          "seed": 1,
+          "thresholds": [
+            null,
+            null,
+            null,
+            0.9480000000000001,
+            0.9520000000000001,
+            0.928,
+            0.937,
+            0.901,
+            0.904,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.9380000000000001,
+            0.9540000000000001,
+            0.9520000000000001,
+            0.9480000000000001,
+            0.9520000000000001,
+            0.928,
+            0.937,
+            0.901,
+            0.904,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1,
+              2
+            ],
+            "retained_observation_indices": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 2,
+            "screened_candidates_rejected": [
+              0,
+              1,
+              2
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92364,
+            "mean_earliness": 0.5448360000000001,
+            "harmful_gap": 0.0262,
+            "max_accumulated_harmful_gap": 0.026821797762368656,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              null,
+              0.021199561716926302,
+              0.024093058575817197,
+              0.026621952792467433,
+              0.026665114112715417,
+              0.026821797762368656,
+              0.026788818224576183,
+              0.0262
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.0,
+              0.41982,
+              0.1596,
+              0.19588,
+              0.0835,
+              0.08148,
+              0.03774,
+              0.02198
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.25291183590888977,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.26979750394821167
+              },
+              {
+                "step": 400,
+                "select_bce": 0.26388248801231384
+              },
+              {
+                "step": 600,
+                "select_bce": 0.26073604822158813
+              },
+              {
+                "step": 800,
+                "select_bce": 0.2582997977733612
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.25675442814826965
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.2553895115852356
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.25432533025741577
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.2539866268634796
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.25341010093688965
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.2531004250049591
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.25291183590888977
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.252939373254776
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.25291916728019714
+              }
+            ]
+          },
+          "auroc_correctness": 0.8856190779580928,
+          "auroc_not_harmful": 0.9105535529092603,
+          "vs_B0": {
+            "accuracy_diff": -0.0019,
+            "accuracy_ci95": [
+              -0.00308,
+              -0.00076
+            ],
+            "earliness_diff": -0.053037999999999995,
+            "earliness_ci95": [
+              -0.0538441,
+              -0.052267999999999995
+            ]
+          },
+          "seconds": 13.536622695999995,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B3_seed1.pt",
+          "head_sha256": "7147dd8f2af07a74221133030261b4ab31973750a159b27f6701e84f24ac0e7f",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.4475,
+            "score_calls_mean": 5.44836,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 83833612.544,
+              "score_head_flops_mean": 126227.60448,
+              "cumulative_flops_mean": 83959840.14848,
+              "points_mean": 106.46052
+            },
+            "stream_chunk": {
+              "model_flops_mean": 24452880.896,
+              "score_head_flops_mean": 126227.60448,
+              "cumulative_flops_mean": 24579108.50048,
+              "points_mean": 31.02768
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B3_seed1.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B3_seed1.json"
+        },
+        {
+          "seed": 2,
+          "thresholds": [
+            null,
+            null,
+            null,
+            0.9500000000000001,
+            0.9490000000000001,
+            0.924,
+            0.936,
+            0.898,
+            0.903,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.92,
+            0.9470000000000001,
+            0.9540000000000001,
+            0.9500000000000001,
+            0.9490000000000001,
+            0.924,
+            0.936,
+            0.898,
+            0.903,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1,
+              2
+            ],
+            "retained_observation_indices": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 2,
+            "screened_candidates_rejected": [
+              0,
+              1,
+              2
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92372,
+            "mean_earliness": 0.545922,
+            "harmful_gap": 0.02602,
+            "max_accumulated_harmful_gap": 0.026822398511589445,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              null,
+              0.020416195208343584,
+              0.024737020699015948,
+              0.026822398511589445,
+              0.02680513648165041,
+              0.026789710364229235,
+              0.0266221940289345,
+              0.02602
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.0,
+              0.40654,
+              0.18286,
+              0.18458,
+              0.08108,
+              0.08336,
+              0.03896,
+              0.02262
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.25342145562171936,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.2692335546016693
+              },
+              {
+                "step": 400,
+                "select_bce": 0.2641005516052246
+              },
+              {
+                "step": 600,
+                "select_bce": 0.26109880208969116
+              },
+              {
+                "step": 800,
+                "select_bce": 0.2588159441947937
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.25702977180480957
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.2562207281589508
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.255301833152771
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.25441503524780273
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.2537981867790222
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.2537095546722412
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.25342145562171936
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.2534778118133545
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.25351035594940186
+              }
+            ]
+          },
+          "auroc_correctness": 0.8855048167539855,
+          "auroc_not_harmful": 0.9102546951440874,
+          "vs_B0": {
+            "accuracy_diff": -0.00182,
+            "accuracy_ci95": [
+              -0.00294,
+              -0.00068
+            ],
+            "earliness_diff": -0.05195199999999999,
+            "earliness_ci95": [
+              -0.052764049999999986,
+              -0.051191899999999985
+            ]
+          },
+          "seconds": 13.347245851000025,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B3_seed2.pt",
+          "head_sha256": "28b2dc61b504a06b9c56ec9c1c58051eedd50cbab86b23c1056b1d12eed9ff15",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.45836,
+            "score_calls_mean": 5.45922,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 83995327.5392,
+              "score_head_flops_mean": 126479.20896,
+              "cumulative_flops_mean": 84121806.74816,
+              "points_mean": 106.66588
+            },
+            "stream_chunk": {
+              "model_flops_mean": 24478803.8912,
+              "score_head_flops_mean": 126479.20896,
+              "cumulative_flops_mean": 24605283.10016,
+              "points_mean": 31.06054
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B3_seed2.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B3_seed2.json"
+        }
+      ]
+    },
+    "B4": {
+      "target": "harmful",
+      "history": true,
+      "n_features": 63,
+      "runs": [
+        {
+          "seed": 0,
+          "thresholds": [
+            null,
+            null,
+            0.9540000000000001,
+            0.9540000000000001,
+            0.9540000000000001,
+            0.937,
+            0.9510000000000001,
+            0.921,
+            0.918,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.9430000000000001,
+            0.9520000000000001,
+            0.9540000000000001,
+            0.9540000000000001,
+            0.9540000000000001,
+            0.937,
+            0.9510000000000001,
+            0.921,
+            0.918,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1
+            ],
+            "retained_observation_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 1,
+            "screened_candidates_rejected": [
+              0,
+              1
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92284,
+            "mean_earliness": 0.515846,
+            "harmful_gap": 0.02674,
+            "max_accumulated_harmful_gap": 0.027973829272062233,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              0.022128807106598983,
+              0.02465423932651834,
+              0.02681176046412534,
+              0.027973829272062233,
+              0.02796420581655481,
+              0.02747076554717062,
+              0.0273807085807905,
+              0.02674
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.25216,
+              0.18022,
+              0.1778,
+              0.16626,
+              0.0818,
+              0.0773,
+              0.04106,
+              0.0234
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.250808447599411,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.2649173438549042
+              },
+              {
+                "step": 400,
+                "select_bce": 0.2588486671447754
+              },
+              {
+                "step": 600,
+                "select_bce": 0.25635090470314026
+              },
+              {
+                "step": 800,
+                "select_bce": 0.2544836699962616
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.25350531935691833
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.25258544087409973
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.25187912583351135
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.2516844868659973
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.2510780096054077
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.2508392333984375
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.2508804500102997
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.250808447599411
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.25083428621292114
+              }
+            ]
+          },
+          "auroc_correctness": 0.8890543501998983,
+          "auroc_not_harmful": 0.912801102737132,
+          "vs_B0": {
+            "accuracy_diff": -0.0027,
+            "accuracy_ci95": [
+              -0.0039605,
+              -0.0014595000000000027
+            ],
+            "earliness_diff": -0.08202799999999999,
+            "earliness_ci95": [
+              -0.08298015,
+              -0.0810699
+            ]
+          },
+          "seconds": 13.400096048000023,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B4_seed0.pt",
+          "head_sha256": "9adc761fc6c8bc07e6904c719af98d205771f007ca685fa73ad67b9d47d4a83d",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.15768,
+            "score_calls_mean": 5.15846,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 77645492.3776,
+              "score_head_flops_mean": 126774.31296,
+              "cumulative_flops_mean": 77772266.69056,
+              "points_mean": 98.60148
+            },
+            "stream_chunk": {
+              "model_flops_mean": 22988464.5376,
+              "score_head_flops_mean": 126774.31296,
+              "cumulative_flops_mean": 23115238.85056,
+              "points_mean": 29.16928
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B4_seed0.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B4_seed0.json"
+        },
+        {
+          "seed": 1,
+          "thresholds": [
+            null,
+            null,
+            null,
+            0.9490000000000001,
+            0.9550000000000001,
+            0.9390000000000001,
+            0.9480000000000001,
+            0.926,
+            0.914,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.9400000000000001,
+            0.9550000000000001,
+            0.9530000000000001,
+            0.9490000000000001,
+            0.9550000000000001,
+            0.9390000000000001,
+            0.9480000000000001,
+            0.926,
+            0.914,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1,
+              2
+            ],
+            "retained_observation_indices": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 2,
+            "screened_candidates_rejected": [
+              0,
+              1,
+              2
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.925,
+            "mean_earliness": 0.541164,
+            "harmful_gap": 0.02452,
+            "max_accumulated_harmful_gap": 0.02517677060391793,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              null,
+              0.019248522895125554,
+              0.023224359185827863,
+              0.025114214180626176,
+              0.02517677060391793,
+              0.025076557380559777,
+              0.025089018949781033,
+              0.02452
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.0,
+              0.43328,
+              0.17298,
+              0.1686,
+              0.08784,
+              0.07124,
+              0.04338,
+              0.02268
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.25145241618156433,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.2662520110607147
+              },
+              {
+                "step": 400,
+                "select_bce": 0.2597482204437256
+              },
+              {
+                "step": 600,
+                "select_bce": 0.2581539452075958
+              },
+              {
+                "step": 800,
+                "select_bce": 0.2555091679096222
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.25454846024513245
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.2532097101211548
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.25330090522766113
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.2522728145122528
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.25202086567878723
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.2516625225543976
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.2514534294605255
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.251497745513916
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.25145241618156433
+              }
+            ]
+          },
+          "auroc_correctness": 0.8882001594985036,
+          "auroc_not_harmful": 0.9122956134194076,
+          "vs_B0": {
+            "accuracy_diff": -0.00054,
+            "accuracy_ci95": [
+              -0.0016805000000000001,
+              0.0005604999999999972
+            ],
+            "earliness_diff": -0.05670999999999999,
+            "earliness_ci95": [
+              -0.0575303,
+              -0.05593379999999999
+            ]
+          },
+          "seconds": 13.455359183000155,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B4_seed1.pt",
+          "head_sha256": "c17c9952b4eb632ca8cba997d0df716729e9c09bce950785c6f6b6665077dd0f",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.4109,
+            "score_calls_mean": 5.41164,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 83235515.264,
+              "score_head_flops_mean": 132996.46464,
+              "cumulative_flops_mean": 83368511.72864,
+              "points_mean": 105.70098
+            },
+            "stream_chunk": {
+              "model_flops_mean": 24334881.152,
+              "score_head_flops_mean": 132996.46464,
+              "cumulative_flops_mean": 24467877.61664,
+              "points_mean": 30.87802
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B4_seed1.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B4_seed1.json"
+        },
+        {
+          "seed": 2,
+          "thresholds": [
+            null,
+            null,
+            0.9540000000000001,
+            0.9500000000000001,
+            0.9550000000000001,
+            0.9390000000000001,
+            0.9490000000000001,
+            0.928,
+            0.923,
+            0.0
+          ],
+          "candidate_thresholds": [
+            0.9400000000000001,
+            0.9420000000000001,
+            0.9540000000000001,
+            0.9500000000000001,
+            0.9550000000000001,
+            0.9390000000000001,
+            0.9490000000000001,
+            0.928,
+            0.923,
+            0.0
+          ],
+          "certification": {
+            "disabled_observation_indices": [
+              0,
+              1
+            ],
+            "retained_observation_indices": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "first_rejected_observation": 1,
+            "screened_candidates_rejected": [
+              0,
+              1
+            ],
+            "extra_disabled_vs_B0": [],
+            "final_observation_forced": true,
+            "interpretation": "rejected early candidates are disabled; retained later stages remain in the policy"
+          },
+          "test": {
+            "stopping_accuracy": 0.92338,
+            "mean_earliness": 0.5171540000000001,
+            "harmful_gap": 0.02608,
+            "max_accumulated_harmful_gap": 0.02733782743579576,
+            "accumulated_harmful_gap": [
+              null,
+              null,
+              0.021619465496609494,
+              0.023990129775178212,
+              0.02601529143084103,
+              0.027263748830439756,
+              0.02733782743579576,
+              0.026848657567121643,
+              0.02673500768836494,
+              0.02608
+            ],
+            "stop_share": [
+              0.0,
+              0.0,
+              0.2507,
+              0.18698,
+              0.16658,
+              0.16526,
+              0.0879,
+              0.07596,
+              0.04212,
+              0.0245
+            ]
+          },
+          "head": {
+            "best_select_bce": 0.2506549656391144,
+            "steps": 2563,
+            "history": [
+              {
+                "step": 200,
+                "select_bce": 0.26704221963882446
+              },
+              {
+                "step": 400,
+                "select_bce": 0.2605126202106476
+              },
+              {
+                "step": 600,
+                "select_bce": 0.25698456168174744
+              },
+              {
+                "step": 800,
+                "select_bce": 0.25456154346466064
+              },
+              {
+                "step": 1000,
+                "select_bce": 0.25350162386894226
+              },
+              {
+                "step": 1200,
+                "select_bce": 0.253205269575119
+              },
+              {
+                "step": 1400,
+                "select_bce": 0.25227802991867065
+              },
+              {
+                "step": 1600,
+                "select_bce": 0.25141334533691406
+              },
+              {
+                "step": 1800,
+                "select_bce": 0.25122418999671936
+              },
+              {
+                "step": 2000,
+                "select_bce": 0.25091519951820374
+              },
+              {
+                "step": 2200,
+                "select_bce": 0.2506549656391144
+              },
+              {
+                "step": 2400,
+                "select_bce": 0.25075146555900574
+              },
+              {
+                "step": 2563,
+                "select_bce": 0.2507726848125458
+              }
+            ]
+          },
+          "auroc_correctness": 0.8888224926466788,
+          "auroc_not_harmful": 0.912667425300052,
+          "vs_B0": {
+            "accuracy_diff": -0.00216,
+            "accuracy_ci95": [
+              -0.0034,
+              -0.0009395000000000027
+            ],
+            "earliness_diff": -0.08072,
+            "earliness_ci95": [
+              -0.08174424999999999,
+              -0.07972594999999999
+            ]
+          },
+          "seconds": 13.505148236999958,
+          "checkpoint_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/heads/B4_seed2.pt",
+          "head_sha256": "ca413c6d5d39c0c58d3b007e4b32712deb33944cf4756c4c86c47f2e97553e1e",
+          "cost_estimate": {
+            "convention": "1 matrix MAC = 1 reported FLOP; formula estimate, not hardware instruction count",
+            "classifier_readouts_mean": 5.17078,
+            "score_calls_mean": 5.17154,
+            "latency_measured": false,
+            "excluded_operations": [
+              "feature generation including softmax, sorting, entropy and history summaries",
+              "bias",
+              "LayerNorm",
+              "nonlinearities",
+              "AGC threshold comparisons"
+            ],
+            "recompute": {
+              "model_flops_mean": 78245484.5696,
+              "score_head_flops_mean": 127095.76704,
+              "cumulative_flops_mean": 78372580.33664,
+              "points_mean": 99.36358
+            },
+            "stream_chunk": {
+              "model_flops_mean": 23075092.1216,
+              "score_head_flops_mean": 127095.76704,
+              "cumulative_flops_mean": 23202187.88864,
+              "points_mean": 29.27924
+            }
+          },
+          "records": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/records/B4_seed2.npz",
+          "policy_path": "/home/yehwon0106/runs/gru_stop_score_study/gru_ranking/policies/B4_seed2.json"
+        }
+      ]
+    }
+  },
+  "labels": {
+    "B0": "Max Softmax (학습 없음)",
+    "B1": "Correctness, 현재",
+    "B2": "Correctness, 현재 + 이력",
+    "B3": "Harmful Risk, 현재",
+    "B4": "Harmful Risk, 현재 + 이력"
+  },
+  "fixed_0.9": {
+    "stopping_accuracy": 0.92194,
+    "mean_earliness": 0.536762,
+    "harmful_gap": 0.02574,
+    "max_accumulated_harmful_gap": 0.046038543897216275,
+    "accumulated_harmful_gap": [
+      0.046038543897216275,
+      0.03981223922114047,
+      0.043035700920589774,
+      0.04044551418188683,
+      0.03777540867093106,
+      0.03469637040483946,
+      0.03229658992732632,
+      0.0298698279869828,
+      0.0282950423216445,
+      0.02574
+    ],
+    "stop_share": [
+      0.01868,
+      0.09636,
+      0.15218,
+      0.15656,
+      0.13902,
+      0.12488,
+      0.0994,
+      0.07332,
+      0.0493,
+      0.0903
+    ]
+  },
+  "completed": true
+}

@@ -1,0 +1,330 @@
+{
+  "method": "conditional_AGC_algorithms_1_2",
+  "alpha": 0.03,
+  "delta": 0.025,
+  "grid_step": 0.001,
+  "candidate_thresholds": [
+    null,
+    0.99,
+    0.982,
+    0.962,
+    0.9580000000000001,
+    0.913,
+    0.899,
+    0.806,
+    0.661,
+    0.0
+  ],
+  "thresholds": [
+    null,
+    null,
+    null,
+    0.962,
+    0.9580000000000001,
+    0.913,
+    0.899,
+    0.806,
+    0.661,
+    0.0
+  ],
+  "testing_audit": [
+    {
+      "reveal_index": 9,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 0,
+          "p_value": 2.720729245265535e-265
+        }
+      ]
+    },
+    {
+      "reveal_index": 8,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 8,
+          "n": 19066,
+          "failures": 61,
+          "p_value": 1.2511084449973078e-167
+        },
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 61,
+          "p_value": 1.020236426349092e-178
+        }
+      ]
+    },
+    {
+      "reveal_index": 7,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 7,
+          "n": 17908,
+          "failures": 95,
+          "p_value": 4.90138309998365e-125
+        },
+        {
+          "through_index": 8,
+          "n": 19181,
+          "failures": 128,
+          "p_value": 3.77035351361422e-115
+        },
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 128,
+          "p_value": 1.1733022212262832e-123
+        }
+      ]
+    },
+    {
+      "reveal_index": 6,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 6,
+          "n": 16177,
+          "failures": 106,
+          "p_value": 1.0505710242081975e-98
+        },
+        {
+          "through_index": 7,
+          "n": 18049,
+          "failures": 156,
+          "p_value": 5.278272538870614e-87
+        },
+        {
+          "through_index": 8,
+          "n": 19215,
+          "failures": 183,
+          "p_value": 1.4437466357717982e-83
+        },
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 183,
+          "p_value": 9.222039865675833e-91
+        }
+      ]
+    },
+    {
+      "reveal_index": 5,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 5,
+          "n": 14754,
+          "failures": 166,
+          "p_value": 1.2778597945868002e-52
+        },
+        {
+          "through_index": 6,
+          "n": 16540,
+          "failures": 207,
+          "p_value": 3.510071947704027e-50
+        },
+        {
+          "through_index": 7,
+          "n": 18170,
+          "failures": 247,
+          "p_value": 1.0567309450301108e-47
+        },
+        {
+          "through_index": 8,
+          "n": 19251,
+          "failures": 272,
+          "p_value": 6.785918744006659e-47
+        },
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 272,
+          "p_value": 2.8188853643457474e-52
+        }
+      ]
+    },
+    {
+      "reveal_index": 4,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 4,
+          "n": 11692,
+          "failures": 133,
+          "p_value": 1.914391476842488e-41
+        },
+        {
+          "through_index": 5,
+          "n": 14935,
+          "failures": 239,
+          "p_value": 3.3544558742472467e-28
+        },
+        {
+          "through_index": 6,
+          "n": 16629,
+          "failures": 277,
+          "p_value": 3.0512522249853754e-28
+        },
+        {
+          "through_index": 7,
+          "n": 18217,
+          "failures": 316,
+          "p_value": 1.3808226799102678e-27
+        },
+        {
+          "through_index": 8,
+          "n": 19275,
+          "failures": 341,
+          "p_value": 1.73701447249956e-27
+        },
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 341,
+          "p_value": 1.3930834043709647e-31
+        }
+      ]
+    },
+    {
+      "reveal_index": 3,
+      "accepted": true,
+      "checks": [
+        {
+          "through_index": 3,
+          "n": 9681,
+          "failures": 180,
+          "p_value": 1.1000694403058034e-12
+        },
+        {
+          "through_index": 4,
+          "n": 12092,
+          "failures": 246,
+          "p_value": 2.6456074370432116e-11
+        },
+        {
+          "through_index": 5,
+          "n": 15093,
+          "failures": 341,
+          "p_value": 1.524778727924708e-08
+        },
+        {
+          "through_index": 6,
+          "n": 16729,
+          "failures": 378,
+          "p_value": 2.7275143560376214e-09
+        },
+        {
+          "through_index": 7,
+          "n": 18259,
+          "failures": 414,
+          "p_value": 8.271102246152241e-10
+        },
+        {
+          "through_index": 8,
+          "n": 19291,
+          "failures": 439,
+          "p_value": 4.549340979962299e-10
+        },
+        {
+          "through_index": 9,
+          "n": 20000,
+          "failures": 439,
+          "p_value": 1.5668875666905255e-12
+        }
+      ]
+    },
+    {
+      "reveal_index": 2,
+      "accepted": false,
+      "checks": [
+        {
+          "through_index": 2,
+          "n": 6025,
+          "failures": 144,
+          "p_value": 0.0023827414694639853
+        },
+        {
+          "through_index": 3,
+          "n": 9872,
+          "failures": 271,
+          "p_value": 0.0713471874584101
+        }
+      ]
+    }
+  ],
+  "screening_n": 20000,
+  "calibration_n": 20000,
+  "calibration_accumulated_gap": [
+    {
+      "observation_index": 0,
+      "count": 0,
+      "harmful_stops": 0,
+      "gap": null
+    },
+    {
+      "observation_index": 1,
+      "count": 0,
+      "harmful_stops": 0,
+      "gap": null
+    },
+    {
+      "observation_index": 2,
+      "count": 0,
+      "harmful_stops": 0,
+      "gap": null
+    },
+    {
+      "observation_index": 3,
+      "count": 9681,
+      "harmful_stops": 180,
+      "gap": 0.018593120545398203
+    },
+    {
+      "observation_index": 4,
+      "count": 12092,
+      "harmful_stops": 246,
+      "gap": 0.020344029110155475
+    },
+    {
+      "observation_index": 5,
+      "count": 15093,
+      "harmful_stops": 341,
+      "gap": 0.022593255151394685
+    },
+    {
+      "observation_index": 6,
+      "count": 16729,
+      "harmful_stops": 378,
+      "gap": 0.022595492856715884
+    },
+    {
+      "observation_index": 7,
+      "count": 18259,
+      "harmful_stops": 414,
+      "gap": 0.02267374993154061
+    },
+    {
+      "observation_index": 8,
+      "count": 19291,
+      "harmful_stops": 439,
+      "gap": 0.022756725934373542
+    },
+    {
+      "observation_index": 9,
+      "count": 20000,
+      "harmful_stops": 439,
+      "gap": 0.02195
+    }
+  ],
+  "signature": "84b5fbc871ea079fb20ce364c8bb0df35778678ffbbfc97640258750cbdbe468",
+  "checkpoint_sha256": "ac5ca21f225711907c3801263e3dd7d81c47bc4136df4d569da2eaa047cf9b01",
+  "delta_family": 0.05,
+  "family_size": 2,
+  "assumptions": "Model/teacher/selection/screening independent of final calibration; i.i.d. calibration and deployment",
+  "scope": "Accumulated halt-time groups, not individual examples or exact halt times"
+}
