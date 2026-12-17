@@ -37,3 +37,4 @@ analysis/out*/
 !data_splits/*.npz
 !transformer/samples/*.npy
 !gru/gru_stop_score_study/data_splits/*.npz
+*.mp4
