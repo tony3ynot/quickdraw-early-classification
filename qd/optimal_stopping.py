@@ -109,16 +109,19 @@ def apply_policy(nets: nn.ModuleList, states: torch.Tensor) -> np.ndarray:
 
 
 def evaluate_stops(stop: np.ndarray, obs: Observations) -> dict:
+    """정지 여부 행렬 [N, K] → 첫 True 시점에서 멈췄을 때의 지표."""
     return stopping_metrics(first_stop(stop), obs.logits.argmax(-1), obs.labels, obs.fractions, obs.n_obs)
 
 
 def threshold_curve(obs: Observations) -> list[dict]:
+    """max softmax 고정 threshold를 THRESHOLDS로 바꿔 가며 지표를 구한다 (DOS와 비교할 기준선)."""
     confidence = obs.probs.max(-1)
     return [{"threshold": thr, **evaluate_stops(fixed_threshold(confidence, thr), obs)}
             for thr in THRESHOLDS]
 
 
 def closest(curve: list[dict], target_accuracy: float) -> dict:
+    """threshold 곡선에서 정지 정확도가 목표와 가장 가까운 점."""
     return min(curve, key=lambda p: abs(p["stopping_accuracy"] - target_accuracy))
 
 

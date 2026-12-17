@@ -17,12 +17,14 @@ POLICIES = ROOT.parent / "results" / "transformer" / "policies"
 
 
 def first_stop(confidence, thresholds):
+    """confidence가 threshold 이상인 첫 시점. threshold가 None인 시점은 건너뛰고, 끝까지 없으면 마지막 시점."""
     for k, (c, t) in enumerate(zip(confidence, thresholds)):
         if (t is not None and c >= t) or k == len(confidence) - 1:
             return k
 
 
 def main():
+    """스케치마다 10개 시점의 예측, confidence, AGC threshold와 두 정책의 정지 시점을 표로 출력한다."""
     parser = argparse.ArgumentParser()
     parser.add_argument("sketches", nargs="+", type=Path, help="raw stroke-3 .npy [N,3]")
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "models/baseline_best.pt")

@@ -132,6 +132,8 @@ def build_features(logits: torch.Tensor, history: bool) -> torch.Tensor:
 # 3. 정지 점수 head 학습
 # --------------------------------------------------------------------------- #
 class ScoreHead(nn.Module):
+    """정지 점수 head: 특징 [..., F] → logit [...]. 128 × 2층 MLP이고, sigmoid를 씌우면 B1·B2는 q_C, B3·B4는 q_H."""
+
     def __init__(self, d_in: int, hidden: int):
         super().__init__()
         self.net = nn.Sequential(nn.Linear(d_in, hidden), nn.ReLU(),
@@ -253,6 +255,7 @@ def auroc(score: np.ndarray, positive: np.ndarray) -> float | None:
 
 
 def evaluate_policy(score: np.ndarray, thresholds, data: dict) -> tuple[dict, np.ndarray]:
+    """점수가 AGC threshold 이상인 첫 시점에서 멈추고, 그 정지 시점들의 지표와 정지 시점 [N]을 돌려준다."""
     preds = data["logits"].argmax(-1)
     stops = agc.stop_indices(score, agc.deserialize_thresholds(thresholds))
     return stopping_metrics(stops, preds, data["labels"], data["fractions"]), stops
