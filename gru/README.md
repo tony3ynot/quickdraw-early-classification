@@ -32,7 +32,7 @@ QuickDraw 20-class Early Sketch Classification에서 사용한 GRU 코드 패키
 | `gru_extensions_src/` | Ranking+ECEC 결합 비교 | `bash scripts/run_ranking_with_ecec.sh` |
 | `gru_stop_score_study/` | Baseline·Ranking에서 B0~B4 학습 및 AGC 비교 | `bash scripts/run_study.sh --model both` |
 
-각 프로젝트의 Python 모듈, YAML 설정, 실행 스크립트, 의존성 목록, 테스트와 실험 방법 문서를 포함했습니다. `SOURCE_SHA256.json`에는 전달 파일의 SHA-256을 기록했습니다.
+각 프로젝트의 Python 모듈, YAML 설정, 실행 스크립트, 의존성 목록, 테스트와 실험 방법 문서를 포함했습니다.
 
 ### 하나의 팀 레포로 합칠 때
 

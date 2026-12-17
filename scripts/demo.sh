@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # 빠른 실행 확인 (GPU 불필요, 수 분). 학습은 하지 않고 저장된 가중치와 출력만 쓴다.
 #
-#   bash scripts/demo.sh [gru_calibration_raw.tar.gz 경로]
+#   bash scripts/demo.sh [gru_calibration_raw.tar.gz 경로, 기본값 outputs/ 안]
 #   PYTHON=.venv/bin/python bash scripts/demo.sh      # 다른 파이썬을 쓸 때
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONIOENCODING=utf-8
 PY=${PYTHON:-python}
-RAW=${1:-gru_calibration_raw.tar.gz}
+RAW=${1:-outputs/gru_calibration_raw.tar.gz}
 step() { printf '\n========== %s ==========\n' "$1"; }
 
 step "1. 정지 점수 입력 특징이 미래 시점을 쓰지 않는지 검사"

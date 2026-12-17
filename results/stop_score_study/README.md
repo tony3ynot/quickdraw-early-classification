@@ -19,7 +19,7 @@
 Table 3(세 seed 평균 ± 표본 표준편차)과 Table 4, 5절 본문의 수치는 `analysis/analyze.py`가 이 폴더의 `results.json`과 GRU 원본 출력을 읽어 계산한다.
 
 ```bash
-python analysis/analyze.py <gru_calibration_raw.tar.gz 경로> --results results --out analysis/out
+python analysis/analyze.py outputs/gru_calibration_raw.tar.gz --results results --out analysis/out
 ```
 
 `analysis/out/summary.csv`가 Table 3, `paired_means.csv`가 Table 4다. 논문은 AGC가 일부 시점을 정지 금지로 둔 seed도 빼지 않고 평균한다.

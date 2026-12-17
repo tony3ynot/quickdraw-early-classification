@@ -12,6 +12,7 @@ runs/
 
 # Python
 __pycache__/
+.pytest_cache/
 *.pyc
 .venv/
 venv/
@@ -25,6 +26,7 @@ Thumbs.db
 # 팀원에게 받은 원본 묶음과 실험 원본 출력 — 크기가 커서 올리지 않는다
 handoff/
 checkpoints/
+outputs/
 *.zip
 *.tar.gz
 

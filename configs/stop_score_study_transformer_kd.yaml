@@ -7,9 +7,9 @@ fractions: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 traces:
   # train: 팀원의 export_train_logits.py 로 frozen 모델에서 뽑은 출력 (head 학습용)
   train: {format: npy_dir, path: ~/runs/transformer_handoff/head_train_full_kd}
-  # valid / test: 팀원이 batch size 1 재추론으로 저장한 예측
-  valid: {format: npz, path: ~/handoff/predictions/transformer_handoff/traces/kd/valid_traces.npz}
-  test: {format: npz, path: ~/handoff/predictions/transformer_handoff/traces/kd/test_traces.npz}
+  # valid / test: batch size 1 재추론으로 저장한 예측 (제출 zip의 outputs/transformer_traces/)
+  valid: {format: npz, path: outputs/transformer_traces/kd/valid_traces.npz}
+  test: {format: npz, path: outputs/transformer_traces/kd/test_traces.npz}
 
 # valid 50,000개의 내부 분할 (model_selection 10,000 / screening 20,000 / calibration 20,000)
 partitions: data_splits/validation_partitions.npz

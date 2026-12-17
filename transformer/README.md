@@ -19,7 +19,6 @@
 | `scripts/verify_agc_reference.py` | 우리 AGC 구현을 원 논문 공개 구현과 대조 |
 | `tests/` | causal 여부, KV cache 일치, KD loss, AGC 단위 테스트 |
 | `AGC_KD_PROTOCOL.md` | 실험 조건(T0~T3), 데이터 분할, 학습 설정의 상세 기록 |
-| `provenance/` | 학습 당시 환경·데이터·소스 hash 기록 |
 
 ## 실행
 
@@ -50,5 +49,5 @@ python demo_stop.py samples/bicycle.npy --checkpoint models/kd_best.pt
 ## 전처리 (레포 전체 공통)
 
 - 입력은 Sketch-RNN npz의 stroke-3 `(Δx, Δy, pen_lift)`. Δx, Δy만 train 표준편차 50.841847462497554로 나눈다.
-- 클래스 순서는 `classes.json` 그대로 쓴다 (알파벳 순으로 바꾸지 않는다).
+- 클래스 순서는 `configs/agc_kd_20cls.yaml`의 `classes` 그대로 쓴다 (알파벳 순으로 바꾸지 않는다). 체크포인트에도 같은 순서가 저장돼 있다.
 - 관찰 시점 f에서 보는 점 개수는 `max(1, ceil(N·f − 1e-9))`.

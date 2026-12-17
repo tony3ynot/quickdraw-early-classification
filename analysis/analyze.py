@@ -11,11 +11,6 @@ import pandas as pd
 from scipy.special import softmax
 from scipy.stats import binom
 
-try:
-    from figures import plot
-except ImportError:  # figures.py draws Figs. 3-5; the tables and CSV files do not need it.
-    def plot(*_):
-        print("figures.py not found: skipping figures, CSV files are still written")
 
 GRU = {"GRU CE": "baseline", "GRU Ranking": "ranking"}
 OTHERS = {"Transformer CE": "transformer_baseline", "Transformer KD": "transformer_kd",
@@ -229,7 +224,6 @@ def main(args):
     for name, frame in (("runs", runs), ("summary", summary), ("trajectory", trajectory), ("pairs", pairs),
                         ("paired_means", paired), ("high_scores", tails), ("calibration", audit)):
         frame.to_csv(args.out / f"{name}.csv", index=False, float_format="%.10g")
-    plot(args.out, summary, tails, audit)
     learned = summary[summary.condition != "B0"]
     earlier = learned[learned.MO_minus_B0_pp < 0]
     print(f"{len(runs)} policies, max risk {runs.Rmax.max():.2f}%")

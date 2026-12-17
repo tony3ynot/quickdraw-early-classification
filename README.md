@@ -70,7 +70,7 @@ python -m qd.data --config configs/mamba_20cls.yaml
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt pytest
-bash scripts/demo.sh gru_calibration_raw.tar.gz
+bash scripts/demo.sh
 ```
 
 학습 없이 저장된 가중치와 출력만으로 다음을 실행한다.
@@ -128,7 +128,7 @@ Transformer의 head 학습용 train logits는 먼저 `transformer/export_train_l
 ### 3. 논문 수치 계산 (5~6절)
 
 ```bash
-python analysis/analyze.py gru_calibration_raw.tar.gz --results results --out analysis/out
+python analysis/analyze.py outputs/gru_calibration_raw.tar.gz --results results --out analysis/out
 ```
 
 CPU에서 30초 정도 걸린다. 출력:
@@ -138,7 +138,7 @@ CPU에서 30초 정도 걸린다. 출력:
 Earlier than B0: 26/28, also more accurate: 16
 ```
 
-`analysis/out/summary.csv`가 Table 3, `paired_means.csv`가 Table 4, `high_scores.csv`가 Fig. 4, `calibration.csv`가 Fig. 5의 값이다. `gru_calibration_raw.tar.gz`(GRU 두 모델의 test 예측과 정책 기록)는 크기 때문에 레포에 없다.
+`analysis/out/summary.csv`가 Table 3, `paired_means.csv`가 Table 4, `high_scores.csv`가 Fig. 4, `calibration.csv`가 Fig. 5의 값이다. `outputs/gru_calibration_raw.tar.gz`(GRU 두 모델의 test 예측과 정책 기록)는 제출 zip에만 있다.
 
 ## 평가 정의 (팀 공통)
 
@@ -148,14 +148,19 @@ Earlier than B0: 26/28, also more accurate: 16
 - AGC: α = 0.03, δ = 0.01, grid 0.001. screening 20,000개로 후보를 찾고 calibration 20,000개로 뒤 시점부터 검정한다.
 - 비용: test 50,000개, batch size 1, FP32, NVIDIA L4. MAC 1회를 1로 센다.
 
-## 레포에 없는 파일
+## GitHub에 없는 파일
+
+크기 때문에 GitHub에는 올리지 않고 제출 zip에만 넣었다.
 
 | 파일 | 위치 |
 |---|---|
 | QuickDraw 원본과 전처리 캐시 | `python -m qd.data`가 내려받는다 |
 | 분류 모델 체크포인트 | Transformer 2개는 제출 zip의 `transformer/models/`. Mamba는 `~/runs/mamba2_20cls*/best.pt`, GRU는 `~/runs/gru2_20cls/best.pt`, `~/runs/gru2_20cls_rank_lam6/best.pt` |
 | 정지 점수 head 84개 | 제출 zip의 `checkpoints/stop_heads/` |
-| 시점별 logits, 스케치별 출력 | 각 실행이 `~/runs/`에 저장. 실험 당시 출력은 `stop_score_raw.zip`, `gru_calibration_raw.tar.gz` |
+| 정지 점수 실험 원본 출력 (Transformer 2, Mamba 3) | 제출 zip의 `outputs/stop_score_raw/`. 분류 모델 logits, head 출력, AGC 검정 기록. 구성은 각 폴더의 `raw/README.txt` |
+| 정지 점수 실험 원본 출력 (GRU 2) | 제출 zip의 `outputs/gru_calibration_raw.tar.gz`. test·valid logits, 정책, 정지 기록 |
+| Transformer valid/test 시점별 예측 | 제출 zip의 `outputs/transformer_traces/` (`configs/stop_score_study_transformer*.yaml`이 읽는다) |
+| 새로 실행할 때의 출력 | 각 실행이 `~/runs/`에 저장 |
 
 ## 참고 문헌
 
